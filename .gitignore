@@ -1,0 +1,17 @@
+node_modules/
+richstore/pairing/
+creds.json
+.env
+.env.*
+!.env.example
+*.log
+
+# ── Sessions WhatsApp : jamais dans le dépôt ──
+.data/
+richstore/pairing/
+creds.json
+session.txt
+*.session
+service-account*.json
+
+# Case.js est genere depuis src/case.source.js (npm run obfuscate)

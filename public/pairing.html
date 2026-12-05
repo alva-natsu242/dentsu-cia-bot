@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dentsu Kill Bot — Pairing</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: radial-gradient(1200px 600px at 50% -10%, #1c2a24, #0b0f0d 60%);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #e8f0e9; padding: 24px;
+  }
+  .card {
+    width: min(440px, 100%); background: #111714; border: 1px solid #24312a;
+    border-radius: 18px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  h1 { font-size: 19px; margin: 0 0 4px; letter-spacing: .2px; }
+  p.sub { margin: 0 0 22px; color: #8fa396; font-size: 13px; }
+  label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: #8fa396; margin-bottom: 8px; }
+  input {
+    width: 100%; padding: 13px 14px; font-size: 16px; border-radius: 11px;
+    border: 1px solid #2c3b33; background: #0c1210; color: #e8f0e9; outline: none;
+  }
+  input:focus { border-color: #3ddc84; box-shadow: 0 0 0 3px rgba(61,220,132,.15); }
+  button {
+    width: 100%; margin-top: 14px; padding: 13px; font-size: 15px; font-weight: 600;
+    border: 0; border-radius: 11px; background: #3ddc84; color: #06210f; cursor: pointer;
+  }
+  button:disabled { opacity: .55; cursor: progress; }
+  button.ghost { background: #1b2621; color: #cfe0d5; border: 1px solid #2c3b33; font-weight: 500; }
+  .out { margin-top: 22px; display: none; }
+  .out.show { display: block; }
+  .code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 30px;
+    letter-spacing: 3px; text-align: center; padding: 16px; border-radius: 12px;
+    background: #0c1210; border: 1px dashed #3ddc84; color: #3ddc84; font-weight: 700;
+    min-height: 66px; display: grid; place-items: center;
+  }
+  .code.waiting { color: #6b7f72; border-color: #2c3b33; font-size: 20px; letter-spacing: 1px; }
+  .copy {
+    margin-top: 10px; background: #1b2621; color: #cfe0d5;
+    border: 1px solid #3ddc84; font-weight: 600;
+  }
+  .copy:disabled { border-color: #2c3b33; color: #6b7f72; }
+  .copy.copied { background: #3ddc84; color: #06210f; border-color: #3ddc84; }
+  .status { margin-top: 12px; font-size: 13px; color: #cfe0d5; min-height: 18px; line-height: 1.5; }
+  .err { color: #ff8f8f; }
+  .ok { color: #3ddc84; }
+  ol { margin: 12px 0 0; padding-left: 20px; font-size: 12.5px; color: #8fa396; line-height: 1.75; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝</h1>
+    <p class="sub">Pairing WhatsApp — V17.84</p>
+    <form id="f">
+      <label for="num">Numéro WhatsApp (indicatif inclus)</label>
+      <input id="num" inputmode="numeric" autocomplete="off" placeholder="242065141056" required>
+      <button id="btn" type="submit">Générer le code</button>
+    </form>
+    <div class="out" id="out">
+      <div class="code waiting" id="code">En attente du code…</div>
+      <button id="copy" class="copy" type="button" disabled>Copier le code</button>
+      <div class="status" id="status"></div>
+      <ol>
+        <li>WhatsApp → Appareils connectés</li>
+        <li>Connecter un appareil</li>
+        <li>Lier avec un numéro de téléphone</li>
+        <li>Saisir le code ci-dessus</li>
+      </ol>
+      <button id="retry" class="ghost" type="button">Relancer le pairing</button>
+
+      <div id="sessionBox" style="display:none;margin-top:18px;border-top:1px solid #2c3b33;padding-top:14px">
+        <p style="margin:0 0 6px;font-size:13px;color:#9fb2a6">
+          Session enregistrée : copie cette valeur dans la variable <code>SESSION</code>
+          sur Render (Environment). Tu ne ressaisiras plus de code après un redéploiement.
+        </p>
+        <textarea id="sessionVal" readonly rows="4"
+          style="width:100%;font-size:11px;background:#0d1512;color:#cfe3d6;border:1px solid #2c3b33;border-radius:8px;padding:8px;word-break:break-all"></textarea>
+        <button id="copySession" class="copy" type="button">Copier la session</button>
+        <div class="status" id="sessionStatus"></div>
+      </div>
+    </div>
+  </main>
+<script>
+  const form = document.getElementById('f');
+  const btn = document.getElementById('btn');
+  const retryBtn = document.getElementById('retry');
+  const out = document.getElementById('out');
+  const codeEl = document.getElementById('code');
+  const copyBtn = document.getElementById('copy');
+  const statusEl = document.getElementById('status');
+
+  let timer = null;
+  let currentNumber = null;
+  let startedAt = 0;
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function setCode(value) {
+    if (value) {
+      codeEl.textContent = value;
+      codeEl.classList.remove('waiting');
+      copyBtn.disabled = false;
+      copyBtn.textContent = 'Copier le code';
+      copyBtn.classList.remove('copied');
+    } else {
+      codeEl.textContent = 'En attente du code…';
+      codeEl.classList.add('waiting');
+      copyBtn.disabled = true;
+    }
+  }
+
+  // WhatsApp accepte le code avec ou sans tiret : on copie le format affiché.
+  async function copyCode() {
+    const value = codeEl.textContent.trim();
+    if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(value)) return;
+    let done = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      done = true;
+    } catch {
+      // Repli pour les navigateurs sans API clipboard (ou page non sécurisée).
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { done = document.execCommand('copy'); } catch { done = false; }
+      document.body.removeChild(ta);
+    }
+    copyBtn.textContent = done ? '✅ Code copié' : '❌ Copie impossible';
+    copyBtn.classList.toggle('copied', done);
+    setTimeout(() => {
+      copyBtn.textContent = 'Copier le code';
+      copyBtn.classList.remove('copied');
+    }, 2500);
+  }
+
+  copyBtn.addEventListener('click', copyCode);
+
+  function stopPolling() {
+    if (timer) clearInterval(timer);
+    timer = null;
+  }
+
+  async function poll() {
+    if (!currentNumber) return;
+    try {
+      const r = await fetch('/api/status?number=' + encodeURIComponent(currentNumber), { cache: 'no-store' });
+      const d = await r.json();
+
+      if (d.code) setCode(d.code);
+
+      if (d.connected) {
+        setStatus('✅ Appareil connecté. Le bot est en ligne.', 'ok');
+        stopPolling();
+        loadSession();
+        return;
+      }
+      if (d.error) {
+        setStatus('❌ ' + d.error, 'err');
+        stopPolling();
+        return;
+      }
+
+      const seconds = Math.floor((Date.now() - startedAt) / 1000);
+      if (d.code) {
+        setStatus('⏳ Code prêt (' + seconds + ' s). Valide-le sur WhatsApp : Appareils connectés → Connecter un appareil → Lier avec un numéro.');
+      } else if (d.botReady) {
+        setStatus('⏳ Connexion WhatsApp en cours, le code arrive… (' + seconds + ' s)');
+      } else {
+        setStatus('⏳ Démarrage du bot… (' + seconds + ' s)');
+      }
+
+      // Le service gratuit a repris après une mise en veille : on relance.
+      if (!d.code && seconds > 45) {
+        setStatus('⚠️ Aucun code reçu après 45 s. Appuie sur « Relancer le pairing » (le service gratuit se met en veille).', 'err');
+      }
+    } catch (e) {
+      setStatus('⚠️ Connexion au serveur interrompue, nouvelle tentative…', 'err');
+    }
+  }
+
+  async function requestPairing(number) {
+    currentNumber = number;
+    startedAt = Date.now();
+    btn.disabled = true;
+    retryBtn.disabled = true;
+    out.classList.add('show');
+    setCode(null);
+    setStatus('⏳ Envoi de la demande…');
+    try {
+      const r = await fetch('/api/pair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ number })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Erreur');
+    } catch (err) {
+      setStatus('❌ ' + err.message, 'err');
+      btn.disabled = false;
+      retryBtn.disabled = false;
+      return;
+    }
+    stopPolling();
+    poll();
+    timer = setInterval(poll, 2000);
+    btn.disabled = false;
+    retryBtn.disabled = false;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const number = document.getElementById('num').value.trim();
+    if (number) requestPairing(number);
+  });
+
+  retryBtn.addEventListener('click', () => {
+    if (currentNumber) requestPairing(currentNumber);
+  });
+
+  // Le secret de pairing, s'il est configure, est lu dans l'URL (?secret=...).
+  const SECRET = new URLSearchParams(location.search).get('secret') || '';
+  const withSecret = (url) => SECRET ? url + (url.includes('?') ? '&' : '?') + 'secret=' + encodeURIComponent(SECRET) : url;
+
+  async function loadSession() {
+    const box = document.getElementById('sessionBox');
+    const val = document.getElementById('sessionVal');
+    const st = document.getElementById('sessionStatus');
+    if (!currentNumber) return;
+    try {
+      const r = await fetch(withSecret('/api/session?number=' + encodeURIComponent(currentNumber)), { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d.session) return;
+      val.value = d.session;
+      box.style.display = 'block';
+      st.textContent = 'Session prête : garde cette valeur en lieu sûr.';
+    } catch { /* silencieux : la session reste visible apres connexion */ }
+  }
+
+  document.getElementById('copySession').addEventListener('click', async () => {
+    const val = document.getElementById('sessionVal');
+    const st = document.getElementById('sessionStatus');
+    try {
+      await navigator.clipboard.writeText(val.value);
+      st.textContent = '✅ Session copiée. Colle-la dans SESSION sur Render.';
+    } catch {
+      val.select();
+      st.textContent = 'Sélectionne le texte et copie-le manuellement.';
+    }
+  });
+</script>
+</body>
+</htm

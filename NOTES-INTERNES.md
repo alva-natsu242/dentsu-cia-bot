@@ -102,3 +102,15 @@ propre texte.
 - `case.js` ne crée plus de `Footer` dans les messages interactifs, et
   `lib/menuButtons.js` n'ajoute plus de pied (`FOOTER = ""`).
 - Vérifié : les 5 menus ne contiennent plus ni « natsutech » ni le cadre.
+
+## 2026-12-06 (5) — Cloudflare Pages + Cloudflare
+
+- `scripts/build-pages.mjs` génère `pages/` : `index.html` (copie de
+  `public/pairing.html`), `_redirects` (`/api/*` → Render en statut 200),
+  `_headers`, `404.html`. Scripts `pages:build` / `pages:deploy`.
+- `public/pairing.html` gère un `API_BASE` optionnel (`?api=` ou
+  `<meta name="pair-api">`) : le proxy `_redirects` est la voie normale, ce
+  repli sert si un compte Pages refuse le proxy.
+- `server.js` : en-têtes CORS + réponse `OPTIONS`, origine réglable par
+  `PAGES_ORIGIN` (défaut `*`).
+- Guide complet : `PAGES.md`. Hôte Render du bot : `dentsu-kill-bot.onrender.com`.

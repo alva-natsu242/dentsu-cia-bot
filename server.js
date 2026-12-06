@@ -127,10 +127,24 @@ function isLinked(number) {
   return sessionStore.isLinked(paths.authDirFor(number));
 }
 
+// La page de jumelage peut vivre sur Cloudflare Pages : on autorise l'origine
+// publique déclarée (PAGES_ORIGIN) et les appels OPTIONS (préflight).
+function corsHeaders() {
+  const origin = String(process.env.PAGES_ORIGIN || '*').trim();
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, x-pair-secret',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
 function json(res, status, body) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...corsHeaders(),
   });
   res.end(JSON.stringify(body));
 }
@@ -150,6 +164,13 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, corsHeaders());
+      res.end();
+      return;
+    }
+
+    // En-têtes CORS aussi sur la page HTML (utile si elle est encadrée ailleurs).
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(PAGE);

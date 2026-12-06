@@ -15,3 +15,7 @@ session.txt
 service-account*.json
 
 # Case.js est genere depuis src/case.source.js (npm run obfuscate)
+
+# Dossier généré pour Cloudflare Pages
+pages/
+.wrangler/

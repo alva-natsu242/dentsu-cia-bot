@@ -43,6 +43,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const html = fs.readFileSync(SRC, "utf8");
 fs.writeFileSync(path.join(OUT, "index.html"), html);
 
+
 /* 2) Proxy des appels API vers le serveur Node.
  *
  * `200` = réécriture côté Cloudflare (le navigateur reste sur le domaine
@@ -101,6 +102,30 @@ const notFound = `<!doctype html>
 </html>
 `;
 fs.writeFileSync(path.join(OUT, "404.html"), notFound);
+
+/* Les fichiers `_redirects` / `_headers` sont cherchés à la RACINE du
+ * déploiement. On les copie aussi à côté de `public/`, pour que le site
+ * fonctionne même si Cloudflare est réglé sur la racine du dépôt. */
+for (const name of ["index.html", "404.html", "_redirects", "_headers"]) {
+  fs.copyFileSync(path.join(OUT, name), path.join(ROOT, name));
+}
+// Cloudflare ne sert que ces fichiers si le dossier de sortie est la racine.
+const assetsIgnore = [
+  "# Généré par scripts/build-pages.mjs — seuls ces fichiers sont publics.",
+  "*",
+  "!index.html",
+  "!404.html",
+  "!_redirects",
+  "!_headers",
+  "!pairing/",
+  "!pairing/index.html",
+  "",
+].join("\n");
+fs.writeFileSync(path.join(ROOT, ".assetsignore"), assetsIgnore);
+
+// `/pairing` reste accessible (adresse courte).
+fs.mkdirSync(path.join(ROOT, "pairing"), { recursive: true });
+fs.copyFileSync(path.join(OUT, "index.html"), path.join(ROOT, "pairing", "index.html"));
 
 console.log(`✅ pages/ prêt — API → https://${HOST}`);
 console.log("   Déployer : npm run pages:deploy");

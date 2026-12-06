@@ -114,3 +114,17 @@ propre texte.
 - `server.js` : en-têtes CORS + réponse `OPTIONS`, origine réglable par
   `PAGES_ORIGIN` (défaut `*`).
 - Guide complet : `PAGES.md`. Hôte Render du bot : `dentsu-kill-bot.onrender.com`.
+
+## 2026-12-06 (6) — Pages servi depuis la racine du dépôt
+
+- Symptôme : `https://dentsu-crash-v17.pages.dev/` → 404, alors que
+  `/public/pairing` répond 200. Cloudflare déployait la racine du dépôt sans
+  `index.html` racine.
+- `scripts/build-pages.mjs` écrit désormais AUSSI à la racine : `index.html`,
+  `404.html`, `_redirects`, `_headers`, `.assetsignore`, et `pairing/index.html`.
+- `.assetsignore` limite les fichiers publics à ceux-là (le code du bot n'est
+  pas téléchargeable depuis Pages).
+- `pages/` n'est plus git-ignoré (déploiement direct possible).
+- `public/pairing.html` : `readJson()` remplace `r.json()`, message clair
+  « The pairing API is not reachable… » au lieu de « Unexpected token '<' ».
+- Réglage Cloudflare conseillé : build command vide, output directory `/`.

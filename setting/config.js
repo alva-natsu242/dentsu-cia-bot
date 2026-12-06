@@ -23,32 +23,32 @@ global.themeemoji = '🦠';
 global.wagc = 'https://chat.whatsapp.com/EdSZ4qo8tcw0vb5N5KG6G6?s=cl&p=a&iam=2';
 global.thumbnail = 'https://files.catbox.moe/y05o1b.jpg';
 global.richpp = 'https://files.catbox.moe/b0xvcj.jpg';
-global.packname = "Sticker par ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞";
+global.packname = "Sticker by ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞";
 global.creator = "242065141056@s.whatsapp.net";
 global.ownername = 'NATSUorDENTSU';
-global.onlyowner = `Désolé, cette commande est réservée aux propriétaires du bot.`;
-global.database = `Pour être ajouté à la base de données, contactez le propriétaire.`;
+global.onlyowner = `Sorry, this command is restricted to the bot owners.`;
+global.database = `To be added to the database, contact the owner.`;
 
 global.mess = {
-  wait: "```Patientez svp... Traitement en cours```",
-  success: "✅ Succès !",
-  on: "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 est activé.",
-  prem: "RÉSERVÉ AUX UTILISATEURS PREMIUM. Ajoutez votre numéro à la base de données pour y accéder.",
-  off: "Désactivé.",
+  wait: "```Please wait... Processing```",
+  success: "✅ Success!",
+  on: "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 is online.",
+  prem: "PREMIUM ONLY. Add your number to the database to use this.",
+  off: "Disabled.",
   query: {
-    text: "Veuillez fournir le texte manquant.",
-    link: "Veuillez fournir un lien valide.",
+    text: "Please provide the missing text.",
+    link: "Please provide a valid link.",
   },
   error: {
-    fitur: "Désolé, une erreur est survenue lors de l'exécution de cette fonctionnalité.",
+    fitur: "Sorry, something went wrong while running this feature.",
   },
   only: {
-    group: "Désolé, cette commande peut uniquement être utilisée dans les groupes.",
-    private: "Désolé, cette commande peut uniquement être utilisée en message privé.",
-    owner: "Désolé, cette commande est réservée au propriétaire de ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞.",
-    admin: "Désolé, cette commande est réservée aux administrateurs du groupe.",
-    badmin: "Désolé, le bot doit être administrateur du groupe pour exécuter cette commande.",
-    premium: "Cette fonctionnalité est réservée exclusivement aux membres Premium.",
+    group: "Sorry, this command only works in groups.",
+    private: "Sorry, this command only works in private chat.",
+    owner: "Sorry, this command is restricted to the owner of ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞.",
+    admin: "Sorry, this command is for group admins only.",
+    badmin: "Sorry, the bot must be a group admin to run this command.",
+    premium: "This feature is for Premium members only.",
   }
 };
 

@@ -490,17 +490,17 @@ break;
 
 // 🔹 Anti-Link
 case "antilink": {
-    if (!isAdmins && !isCreator) return m.reply("Seuls les administrateurs peuvent activer/désactiver l'anti-lien.");
-    if (!args[0]) return m.reply("Utilisation : .antilink on/off");
-    if (!m.isGroup) return m.reply("Cette commande fonctionne uniquement dans les groupes.");
+    if (!isAdmins && !isCreator) return m.reply("Only admins can turn the anti-link on or off.");
+    if (!args[0]) return m.reply("Usage: .antilink on/off");
+    if (!m.isGroup) return m.reply("This command only works in groups.");
 
     if (args[0].toLowerCase() === "on") {
         setSetting(m.chat, "antilink", true);
-        m.reply("🛡️ Anti-lien activé pour ce groupe.");
+        m.reply("🛡️ Anti-link enabled for this group.");
     } else if (args[0].toLowerCase() === "off") {
         setSetting(m.chat, "antilink", false);
-        m.reply("🚫 Anti-lien désactivé pour ce groupe.");
-    } else m.reply("Utilisation : .antilink on/off");
+        m.reply("🚫 Anti-link disabled for this group.");
+    } else m.reply("Usage: .antilink on/off");
 }
 break;
 
@@ -510,15 +510,15 @@ case "connect":
 case "bot": 
 case "pair": {
 await rich.sendMessage(m.chat, {react: {text: '🦠', key: m.key}})  
-  if (!q) return reply(`*Format non supporté.*
-Format : .bot 242xxxxxxx`);
+  if (!q) return reply(`*Unsupported format.*
+Format: .bot 242xxxxxxx`);
 
   const target = text.split("|")[0];
   const sjid = m.mentionedJid[0] ? m.mentionedJid[0] : m.quoted ? m.quoted.sender : target.replace(/[^0-9]/g,'') + "@s.whatsapp.net";
 
   var contactInfo = await rich.onWhatsApp(sjid);
   if (contactInfo.length === 0) {
-    return reply("Ce numéro n'est pas enregistré sur WhatsApp.");
+    return reply("This number is not registered on WhatsApp.");
   }
 
   const startpairing = require('./pair.js'); // déjà en cache après le 1er appel
@@ -533,7 +533,7 @@ Format : .bot 242xxxxxxx`);
 
   // Send the instructions next
   const instructions = `
-*[🖇️ Code de connexion généré]*
+*[🖇️ Pairing code generated]*
 
 \`Enter this code to connect\`
 
@@ -546,17 +546,17 @@ Format : .bot 242xxxxxxx`);
 break;
 
 case 'photoai': {
-    if (!text) return reply(`Exemple : ${prefix + command} coucher de soleil sur l'océan`);
+    if (!text) return reply(`Example: ${prefix + command} sunset over the ocean`);
     try {
         const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(text)}?width=512&height=512&nologo=true`;
         await rich.sendMessage(m.chat, { image: { url }, caption: `🎨 *Photo AI*\nPrompt: ${text}` }, { quoted: m });
-    } catch (e) { reply(`Photo AI Error: ${e.message}`); }
+    } catch (e) { reply(`Photo AI error: ${e.message}`); }
 }
 break;
 
 case 'addown':
 case 'addprem': {
-    if (!isCreator) return reply("Désolé, seul le propriétaire peut utiliser cette commande.");
+    if (!isCreator) return reply("Sorry, only the owner can use this command.");
     const user = m.mentionedJid[0] || m.quoted?.sender || text.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     // .addown alimente owner.json, .addprem alimente premium.json : deux droits distincts.
     const file = command === 'addown' ? './allfunc/owner.json' : './allfunc/premium.json';
@@ -565,23 +565,23 @@ case 'addprem': {
     if (!sudo.includes(num)) {
         sudo.push(num);
         fs.writeFileSync(file, JSON.stringify(sudo, null, 2));
-        reply(`*✅ @${num} a été ajouté à la liste ${command === 'addown' ? 'owner' : 'premium'} !*`);
+        reply(`*✅ @${num} was added to the ${command === 'addown' ? 'owner' : 'premium'} list!*`);
     } else {
-        reply(`⚠️ @${num} est déjà dans la liste !`);
+        reply(`⚠️ @${num} is already on the list!`);
     }
 }
 break;
 
 case 'delown':
 case 'delprem': {
-    if (!isCreator) return reply("Désolé, seul le propriétaire peut utiliser cette commande.");
+    if (!isCreator) return reply("Sorry, only the owner can use this command.");
     const user = m.mentionedJid[0] || m.quoted?.sender || text.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     const file = command === 'delown' ? './allfunc/owner.json' : './allfunc/premium.json';
     let sudo = JSON.parse(fs.readFileSync(file));
     const num = user.replace('@s.whatsapp.net', '');
     sudo = sudo.filter(v => v !== num);
     fs.writeFileSync(file, JSON.stringify(sudo, null, 2));
-    reply(`*✅ @${num} a été retiré de la liste ${command === 'delown' ? 'owner' : 'premium'} !*`);
+    reply(`*✅ @${num} was removed from the ${command === 'delown' ? 'owner' : 'premium'} list!*`);
 }
 break;
 
@@ -589,21 +589,21 @@ break;
 // public ou privé 
 
 case "public": {
-    if (!isCreator) return m.reply("Réservé au propriétaire.");
+    if (!isCreator) return m.reply("Owner only.");
     setSetting("bot", "mode", "public");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
     rich.public = true;
-    m.reply("✅   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *Mode PUBLIC activé*.");
+    m.reply("✅   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *PUBLIC mode enabled*.");
 }
 break;
 
 case "private":
 case "self": {
-    if (!isCreator) return m.reply("Réservé au propriétaire.");
+    if (!isCreator) return m.reply("Owner only.");
     setSetting("bot", "mode", "self");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
     rich.public = false;
-    m.reply("🔒   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *Mode PRIVÉ activé*.");
+    m.reply("🔒   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *PRIVATE mode enabled*.");
 }
 break;
 
@@ -611,7 +611,7 @@ break;
 
 case "tag": 
 case "hidetag": {
-  if (!isCreator) return reply("Réservé au propriétaire.");
+  if (!isCreator) return reply("Owner only.");
   const groupMetadata = await rich.groupMetadata(m.chat);
   const participants = groupMetadata.participants;
   
@@ -626,8 +626,8 @@ break;
 
 case "cekidch": 
 case 'idch': {
-if (!text) return reply("Exemple : .idch lien_chaine")
-if (!text.includes("https://whatsapp.com/channel/")) return reply("Lien de chaîne invalide.")
+if (!text) return reply("Example: .idch channel_link")
+if (!text.includes("https://whatsapp.com/channel/")) return reply("Invalid channel link.")
 let result = text.split('https://whatsapp.com/channel/')[1]
 let res = await rich.newsletterMetadata("invite", result)
 let teks = `
@@ -659,14 +659,14 @@ break;
 
     // 🔹 Commandes owner : ban / unban
 case 'ban': {
-    if (!isCreator) return reply("Réservé au propriétaire.");
+    if (!isCreator) return reply("Owner only.");
     const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Exemple : .ban @membre  (ou cite son message)");
-    if (cmdTools.digitsOnly(target) === cmdTools.digitsOnly(botNumber)) return reply("Impossible : c'est le bot.");
+    if (!target) return reply("Example: .ban @member (or quote their message)");
+    if (cmdTools.digitsOnly(target) === cmdTools.digitsOnly(botNumber)) return reply("Not possible: that is the bot.");
     const state = cmdTools.banUser(target);
-    if (state === 'already') return reply(`⚠️ @${cmdTools.digitsOnly(target)} est déjà banni.`);
+    if (state === 'already') return reply(`⚠️ @${cmdTools.digitsOnly(target)} is already banned.`);
     // Le banni ne déclenche plus aucune commande (voir le contrôle en tête).
-    reply(`🚫 @${cmdTools.digitsOnly(target)} a été *banni*.`);
+    reply(`🚫 @${cmdTools.digitsOnly(target)} was *banned*.`);
     if (m.isGroup && isBotAdmins) {
         await rich.groupParticipantsUpdate(m.chat, [target], "remove").catch(() => {});
     }
@@ -674,37 +674,37 @@ case 'ban': {
 break;
 
 case 'unban': {
-    if (!isCreator) return reply("Réservé au propriétaire.");
+    if (!isCreator) return reply("Owner only.");
     const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Exemple : .unban @membre");
+    if (!target) return reply("Example: .unban @member");
     const state = cmdTools.unbanUser(target);
-    if (state === 'absent') return reply(`⚠️ @${cmdTools.digitsOnly(target)} n'était pas banni.`);
-    reply(`✅ @${cmdTools.digitsOnly(target)} a été *débanni*.`);
+    if (state === 'absent') return reply(`⚠️ @${cmdTools.digitsOnly(target)} was not banned.`);
+    reply(`✅ @${cmdTools.digitsOnly(target)} was *unbanned*.`);
 }
 break;
 
 case 'block': {
-    if (!isCreator) return reply("Réservé au propriétaire.");
+    if (!isCreator) return reply("Owner only.");
     const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Exemple : .block 242xxxxxxx");
+    if (!target) return reply("Example: .block 242xxxxxxx");
     try {
         await rich.updateBlockStatus(target, "block");
-        reply(`⛔ ${cmdTools.digitsOnly(target)} est *bloqué*.`);
+        reply(`⛔ ${cmdTools.digitsOnly(target)} is *blocked*.`);
     } catch (e) {
-        reply(`Block impossible : ${e.message}`);
+        reply(`Block failed: ${e.message}`);
     }
 }
 break;
 
 case 'unblock': {
-    if (!isCreator) return reply("Réservé au propriétaire.");
+    if (!isCreator) return reply("Owner only.");
     const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Exemple : .unblock 242xxxxxxx");
+    if (!target) return reply("Example: .unblock 242xxxxxxx");
     try {
         await rich.updateBlockStatus(target, "unblock");
-        reply(`✅ ${cmdTools.digitsOnly(target)} est *débloqué*.`);
+        reply(`✅ ${cmdTools.digitsOnly(target)} is *unblocked*.`);
     } catch (e) {
-        reply(`Unblock impossible : ${e.message}`);
+        reply(`Unblock failed: ${e.message}`);
     }
 }
 break;
@@ -712,28 +712,28 @@ break;
 // 🔹 Commandes groupe : open / close / mute / dev / hijack / stiker
 case 'open':
 case 'close': {
-    if (!m.isGroup) return reply("Cette commande marche uniquement dans un groupe.");
-    if (!isAdmins && !isCreator) return reply("Réservé aux administrateurs.");
-    if (!isBotAdmins) return reply("Le bot doit être administrateur pour ça.");
+    if (!m.isGroup) return reply("This command only works in a group.");
+    if (!isAdmins && !isCreator) return reply("Admins only.");
+    if (!isBotAdmins) return reply("The bot must be an admin to do that.");
     try {
         await rich.groupSettingUpdate(m.chat, command === 'open' ? "not_announcement" : "announcement");
-        reply(command === 'open' ? "🔓 Groupe *ouvert* : tout le monde peut écrire." : "🔒 Groupe *fermé* : seuls les admins écrivent.");
+        reply(command === 'open' ? "🔓 Group *opened*: everyone can send messages." : "🔒 Group *closed*: only admins can send messages.");
     } catch (e) {
-        reply(`Impossible de modifier le groupe : ${e.message}`);
+        reply(`Could not update the group: ${e.message}`);
     }
 }
 break;
 
 case 'mute': {
-    if (!m.isGroup) return reply("Cette commande marche uniquement dans un groupe.");
-    if (!isAdmins && !isCreator) return reply("Réservé aux administrateurs.");
-    if (!isBotAdmins) return reply("Le bot doit être administrateur pour ça.");
+    if (!m.isGroup) return reply("This command only works in a group.");
+    if (!isAdmins && !isCreator) return reply("Admins only.");
+    if (!isBotAdmins) return reply("The bot must be an admin to do that.");
     // `.mute` ferme le groupe : seuls les admins peuvent écrire.
     try {
         await rich.groupSettingUpdate(m.chat, "announcement");
-        reply("🔇 Groupe *fermé* : seuls les administrateurs peuvent écrire.");
+        reply("🔇 Group *closed*: only admins can send messages.");
     } catch (e) {
-        reply(`Impossible de fermer le groupe : ${e.message}`);
+        reply(`Could not close the group: ${e.message}`);
     }
 }
 break;
@@ -741,15 +741,15 @@ break;
 case 'dev': {
     const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
     const dev = target || `${menuLibOwner}@s.whatsapp.net`;
-    const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:Développeur\nTEL;type=CELL;type=VOICE;waid=+${cmdTools.digitsOnly(dev)}:+${cmdTools.digitsOnly(dev)}\nEND:VCARD`;
-    await rich.sendMessage(m.chat, { contacts: { displayName: "Développeur", contacts: [{ vcard }] } }, { quoted: m });
+    const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:Developer\nTEL;type=CELL;type=VOICE;waid=+${cmdTools.digitsOnly(dev)}:+${cmdTools.digitsOnly(dev)}\nEND:VCARD`;
+    await rich.sendMessage(m.chat, { contacts: { displayName: "Developer", contacts: [{ vcard }] } }, { quoted: m });
 }
 break;
 
 case 'hijack': {
-    if (!m.isGroup) return reply("Cette commande marche uniquement dans un groupe.");
-    if (!isAdmins && !isCreator) return reply("Réservé aux administrateurs.");
-    if (!isBotAdmins) return reply("Le bot doit être administrateur pour ça.");
+    if (!m.isGroup) return reply("This command only works in a group.");
+    if (!isAdmins && !isCreator) return reply("Admins only.");
+    if (!isBotAdmins) return reply("The bot must be an admin to do that.");
     // « Hijack » = prendre la main sur le groupe : on retire tous les autres
     // admins (sauf le bot et l'auteur de la commande), puis on se nomme admin.
     const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
@@ -760,12 +760,12 @@ case 'hijack': {
         const admin = p.admin === "admin" || p.admin === "superadmin";
         return admin && !keep.includes(id);
     });
-    if (!victims.length) return reply("Aucun autre administrateur à retirer.");
+    if (!victims.length) return reply("No other admin to remove.");
     for (const victim of victims) {
         await rich.groupParticipantsUpdate(m.chat, [victim.id], "demote").catch(() => {});
         await sleep(400);
     }
-    reply(`👑 *Hijack* : ${victims.length} administrateur(s) retiré(s). Le contrôle est à toi.`);
+    reply(`👑 *Hijack*: ${victims.length} admin(s) removed. You are in control now.`);
 }
 break;
 
@@ -774,7 +774,7 @@ case 'sticker': {
     const quotedMedia = m.quoted ? m.quoted : null;
     const isImage = quotedMedia && /image/.test(quotedMedia.mtype || "");
     const isVideo = quotedMedia && /video/.test(quotedMedia.mtype || "");
-    if (!isImage && !isVideo) return reply("Cite une image ou une vidéo avec .stiker");
+    if (!isImage && !isVideo) return reply("Quote an image or a video with .stiker");
     try {
         await rich.sendMessage(m.chat, { react: { text: "🎨", key: m.key } }).catch(() => {});
         const buffer = await quotedMedia.download();
@@ -784,7 +784,7 @@ case 'sticker': {
         const withExif = await exif.addExif(webp, "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞", "Natsu Tech");
         await rich.sendMessage(m.chat, { sticker: withExif }, { quoted: m });
     } catch (e) {
-        reply(`Sticker impossible : ${e.message}`);
+        reply(`Sticker failed: ${e.message}`);
     }
 }
 break;

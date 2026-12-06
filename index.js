@@ -1,6 +1,6 @@
 /**
  * ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0
- * Panel Ptérodactyle Console Launcher
+ * Pterodactyl console launcher
  */
 const fs = require('fs');
 const path = require('path');
@@ -13,8 +13,8 @@ console.clear();
 console.log(chalk.bold.magenta(`
 ╔═══════════════════════════════════════════════════════════════╗
 ║               ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0               ║
-║                 Système de Connexion WhatsApp                 ║
-║                     Panel Ptérodactyle                        ║
+║                   WhatsApp Pairing System                     ║
+║                    Pterodactyl Console                        ║
 ╚═══════════════════════════════════════════════════════════════╝
 `));
 
@@ -62,13 +62,13 @@ async function main() {
 
   const envNumber = (process.env.WHATSAPP_NUMBER || '').replace(/[^0-9]/g, '');
   if (envNumber && envNumber.length >= 8) {
-    console.log(chalk.cyan(`🔄 Génération du code de connexion pour : ${envNumber}...`));
+    console.log(chalk.cyan(`🔄 Generating pairing code for: ${envNumber}...`));
     try {
       await startpairing(envNumber);
       // On garde le process en vie : la connexion WhatsApp doit rester ouverte.
       await new Promise(() => {});
     } catch (err) {
-      console.log(chalk.red(`\n❌ Erreur lors du couplage : ${err.message}`));
+      console.log(chalk.red(`\n❌ Pairing error: ${err.message}`));
       process.exit(1);
     }
     return;
@@ -87,25 +87,25 @@ async function main() {
     output: process.stdout
   });
 
-  rl.question(chalk.bold.green('> Numéro : '), async (answer) => {
+  rl.question(chalk.bold.green('> Number: '), async (answer) => {
     rl.close();
     const cleanNumber = (answer || '').trim().replace(/[^0-9]/g, '');
 
     if (!cleanNumber || cleanNumber.length < 8) {
-      console.log(chalk.red('\n❌ Numéro invalide. Veuillez redémarrer le bot sur le panel et entrer un numéro valide.'));
+      console.log(chalk.red('\n❌ Invalid number. Restart the bot on the panel and enter a valid number.'));
       process.exit(1);
     }
 
-    console.log(chalk.cyan(`\n🔄 Génération du code de connexion pour : ${cleanNumber}...`));
+    console.log(chalk.cyan(`\n🔄 Generating pairing code for: ${cleanNumber}...`));
     try {
       await startpairing(cleanNumber);
     } catch (err) {
-      console.log(chalk.red(`\n❌ Erreur lors du couplage : ${err.message}`));
+      console.log(chalk.red(`\n❌ Pairing error: ${err.message}`));
     }
   });
 }
 
-// Gestion des erreurs
+// Error handling
 const ignoredErrors = [
   'Socket connection timeout',
   'EKEYTYPE',
@@ -119,12 +119,12 @@ const ignoredErrors = [
 
 process.on('unhandledRejection', (reason) => {
   if (ignoredErrors.some((e) => String(reason).includes(e))) return;
-  console.log('Erreur non gérée : ', reason);
+  console.log('Unhandled error: ', reason);
 });
 
 process.on('uncaughtException', (err) => {
   if (ignoredErrors.some((e) => String(err).includes(e))) return;
-  console.log('Exception non interceptée : ', err);
+  console.log('Uncaught exception: ', err);
 });
 
 main().catch(console.error);

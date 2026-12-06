@@ -366,16 +366,16 @@ async function startpairing(nexusDevNumber) {
                     const text = String(err?.message || err);
                     // Inutile d'insister sur un refus définitif.
                     if (/custom pairing code must be|not-authorized|forbidden|malformed/i.test(text)) break;
-                    console.log(chalk.yellow(`⚠️ Code non reçu (essai ${attempt}/3) : ${text}`));
+                    console.log(chalk.yellow(`⚠️ No code received (attempt ${attempt}/3): ${text}`));
                     await new Promise((r) => setTimeout(r, 1200 * attempt));
                 }
             }
             const reason = String(lastError?.message || 'code not generated');
             const friendly = /connection closed|connection failure|timed out|timeout/i.test(reason)
-                ? "WhatsApp a fermé la connexion avant de donner le code. Vérifie ta connexion puis relance le jumelage."
+                ? "WhatsApp closed the connection before sending the code. Check your connection, then restart pairing."
                 : reason;
             writePairingResult({ code: null, state: 'error', error: friendly });
-            console.log(chalk.red(`❌ Code de jumelage non généré : ${friendly}`));
+            console.log(chalk.red(`❌ Pairing code was not generated: ${friendly}`));
         };
 
         let started = false;

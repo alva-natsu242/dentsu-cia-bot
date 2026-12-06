@@ -169,7 +169,7 @@ const reply = async (text) => rich.sendMessage(m.chat, {
             contextInfo: {
                 mentionedJid: [sender],
                 externalAdReply: {
-                    title: "🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝",
+                    title: "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞",
                     body: pushname,
                     mediaUrl: "hi_word_tech",
                     sourceUrl: "https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h",
@@ -214,11 +214,11 @@ if (isCmd && !isCreator && cmdTools.isBanned(m.sender)) {
 }
 
 if (getSetting(m.sender, "autobio", false)) {
-    rich.updateProfileStatus(`Dentsu Crash V17.84 est en ligne`).catch(_ => _)
+    rich.updateProfileStatus(`⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 est en ligne`).catch(_ => _)
 }
 
 if (isCmd)  {
-    console.log(chalk.black(chalk.bgWhite('[Dentsu Crash V17.84]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
+    console.log(chalk.black(chalk.bgWhite('[⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
 }
 
 if (getSetting(m.chat, "antilink", false) && m.isGroup) {
@@ -268,7 +268,7 @@ Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
       mentionedJid: [m.sender],
       externalAdReply: {
         showAdAttribution: false,
-        title: '🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝',
+        title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
         body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
         thumbnailUrl: 'https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg',
         sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
@@ -316,7 +316,7 @@ case 'menu': {
             participant: "0@s.whatsapp.net"
         },
         message: {
-            conversation: "🛒 99999999 articles                       DentsuCrash"
+            conversation: "🛒 99999999 articles                       ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞"
         }
     };
 
@@ -539,7 +539,7 @@ Format : .bot 242xxxxxxx`);
 
 🔥 Code : ${cuObj.code}
 
-  Dentsu Crash - V17.84`;
+  ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0`;
 
   await rich.sendMessage(from, { text: instructions }, { quoted: m });
   }
@@ -593,7 +593,7 @@ case "public": {
     setSetting("bot", "mode", "public");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
     rich.public = true;
-    m.reply("✅   Dentsu Crash - V17.84 *Mode PUBLIC activé*.");
+    m.reply("✅   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *Mode PUBLIC activé*.");
 }
 break;
 
@@ -603,7 +603,7 @@ case "self": {
     setSetting("bot", "mode", "self");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
     rich.public = false;
-    m.reply("🔒   Dentsu Crash - V17.84 *Mode PRIVÉ activé*.");
+    m.reply("🔒   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *Mode PRIVÉ activé*.");
 }
 break;
 
@@ -781,7 +781,7 @@ case 'sticker': {
         const webp = isVideo
             ? await exif.videoToWebp(buffer)
             : await exif.imageToWebp(buffer);
-        const withExif = await exif.addExif(webp, "Dentsu Crash", "Natsu Tech");
+        const withExif = await exif.addExif(webp, "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞", "Natsu Tech");
         await rich.sendMessage(m.chat, { sticker: withExif }, { quoted: m });
     } catch (e) {
         reply(`Sticker impossible : ${e.message}`);

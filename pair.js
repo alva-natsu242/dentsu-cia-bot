@@ -336,7 +336,7 @@ async function startpairing(nexusDevNumber) {
                     writePairingResult({ code, state: 'code' });
                     console.log(chalk.bold.green(`
 ╔═══════════════════════════════════════════════════════════════╗
-║                      DENTSU CRASH - V17.84                    ║
+║               ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0                ║
 ╠═══════════════════════════════════════════════════════════════╣
 ║                    👉   ${chalk.yellow.bold(code)}   👈                       ║
 ╚═══════════════════════════════════════════════════════════════╝
@@ -681,7 +681,7 @@ async function startpairing(nexusDevNumber) {
         } else if (connection === "open") {
             console.log(chalk.bold.green(`
 ╔═══════════════════════════════════════════════════════════════╗
-║           ✅ DENTSU CRASH V17.84 CONNECTÉ AVEC SUCCÈS !           ║
+║   ✅ ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 CONNECTÉ AVEC SUCCÈS !    ║
 ║               Le bot WhatsApp est maintenant actif.           ║
 ╚═══════════════════════════════════════════════════════════════╝
 `));

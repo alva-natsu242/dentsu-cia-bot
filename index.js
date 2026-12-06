@@ -1,5 +1,5 @@
 /**
- * DENTSU CRASH - V17.84
+ * ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0
  * Panel Ptérodactyle Console Launcher
  */
 const fs = require('fs');
@@ -12,7 +12,7 @@ const { autoLoadPairs } = require('./autoload');
 console.clear();
 console.log(chalk.bold.magenta(`
 ╔═══════════════════════════════════════════════════════════════╗
-║                      DENTSU CRASH - V17.84                       ║
+║               ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0               ║
 ║                 Système de Connexion WhatsApp                 ║
 ║                     Panel Ptérodactyle                        ║
 ╚═══════════════════════════════════════════════════════════════╝

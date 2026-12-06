@@ -1,29 +1,29 @@
 const fs = require('fs');
 
 global.owner = ["242068570352", "242053323191"]; // Numéro du propriétaire
-global.footer = "🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝ - V17.84"; // Section pied de page
+global.footer = "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0"; // Section pied de page
 global.status = true; // Mode "self/public" du bot
 global.prefa = ['.', '😈'];
 global.xprefix = '.', '', '!', '?';
 global.gambar = "https://files.catbox.moe/y05o1b.jpg";
 global.OWNER_NAME = "@Natsu_or_Dentsu";
 global.DEVELOPER = ["6405611529"];
-global.BOT_NAME = "🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝";
-global.botName = "🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝";
-global.botname = "🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝";
-global.version = "V17.84";
+global.BOT_NAME = "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞";
+global.botName = "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞";
+global.botname = "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞";
+global.version = "V17.0";
 global.bankowner = "Dentsuproject";
 global.creatorName = "natsu";
 global.ownernumber = '242065141056'; // Numéro du créateur
 global.antilink = true;
 global.location = "Congo, Brazzaville";
 
-global.author = "Dentsu Crash";
+global.author = "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞";
 global.themeemoji = '🦠';
 global.wagc = 'https://chat.whatsapp.com/EdSZ4qo8tcw0vb5N5KG6G6?s=cl&p=a&iam=2';
 global.thumbnail = 'https://files.catbox.moe/y05o1b.jpg';
 global.richpp = 'https://files.catbox.moe/b0xvcj.jpg';
-global.packname = "Sticker par Dentsu Crash";
+global.packname = "Sticker par ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞";
 global.creator = "242065141056@s.whatsapp.net";
 global.ownername = 'NATSUorDENTSU';
 global.onlyowner = `Désolé, cette commande est réservée aux propriétaires du bot.`;
@@ -32,7 +32,7 @@ global.database = `Pour être ajouté à la base de données, contactez le propr
 global.mess = {
   wait: "```Patientez svp... Traitement en cours```",
   success: "✅ Succès !",
-  on: "Dentsu Crash V17.84 est activé.",
+  on: "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 est activé.",
   prem: "RÉSERVÉ AUX UTILISATEURS PREMIUM. Ajoutez votre numéro à la base de données pour y accéder.",
   off: "Désactivé.",
   query: {
@@ -45,7 +45,7 @@ global.mess = {
   only: {
     group: "Désolé, cette commande peut uniquement être utilisée dans les groupes.",
     private: "Désolé, cette commande peut uniquement être utilisée en message privé.",
-    owner: "Désolé, cette commande est réservée au propriétaire de Dentsu Crash.",
+    owner: "Désolé, cette commande est réservée au propriétaire de ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞.",
     admin: "Désolé, cette commande est réservée aux administrateurs du groupe.",
     badmin: "Désolé, le bot doit être administrateur du groupe pour exécuter cette commande.",
     premium: "Cette fonctionnalité est réservée exclusivement aux membres Premium.",

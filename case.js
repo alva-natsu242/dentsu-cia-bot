@@ -271,32 +271,10 @@ case 'allmenu':
 case 'bugmenu':
 case 'menu': {
     const menuLib = require('./lib/menu');
-    const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
+    const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback } = require('./lib/menuButtons');
 
-    // Réaction immédiate : l'utilisateur voit que la commande est prise en
-    // compte pendant que le menu se prépare (lecture de la chaîne incluse).
+    // Réaction immédiate : l'utilisateur voit que la commande est prise en compte.
     rich.sendMessage(m.chat, { react: { text: '🦠', key: m.key } }).catch(() => {});
-
-    // 1) L'en-tête est FIXE : il est toujours affiché, même si la chaîne est
-    //    injoignable ou vide. Aucune commande ne peut le faire disparaître.
-    // 2) Les COMMANDES viennent de la chaîne WhatsApp. `.bugmenu` n'affiche
-    //    que la section BUG ; `.allmenu` / `.bug` affichent tout.
-    let commandsText = '';
-    try {
-        commandsText = await menuLib.fetchCommandsFromChannel(rich, { count: 5 });
-    } catch (e) {
-        console.log('menu: lecture chaîne impossible -', e?.message || e);
-    }
-    if (command === 'bugmenu') {
-        commandsText = menuLib.extractSection(commandsText, 'bug') || commandsText;
-    }
-
-    const composed = menuLib.composeMenu({
-        pushName: m.pushName,
-        isPublic: rich.public,
-        connected: true,
-        commandsText,
-    });
 
     const fakeSystem = {
         key: {
@@ -310,28 +288,15 @@ case 'menu': {
         }
     };
 
-    // 3) Un seul message : la photo du bot, le menu complet et les DEUX
-    //    boutons. Si WhatsApp refuse le message interactif, on renvoie une
-    //    image + légende : jamais de bulle vide.
-    //    La photo est chargée UNE seule fois puis gardée en mémoire par
-    //    lib/menu.js : plus de téléchargement à chaque `.menu`.
-    const sendInteractive = async () => {
-        const { generateWAMessageFromContent, prepareWAMessageMedia } = require('./lib/baileys').loadBaileysSync();
-        let headerImage = null;
-        const imageBuffer = await menuLib.loadMenuImage();
-        const imageContent = imageBuffer ? { image: imageBuffer } : { image: { url: menuLib.MENU_IMAGE_URL } };
-        try {
-            const media = await prepareWAMessageMedia(imageContent, { upload: rich.waUploadToServer });
-            headerImage = media?.imageMessage ? media : null;
-        } catch (e) {
-            console.log('menu: image en-tête indisponible -', e?.message || e);
-        }
-        const { interactiveMessage } = buildMenuButtons({ menuBody: composed.text, headerImage });
+    const { generateWAMessageFromContent, prepareWAMessageMedia } = require('./lib/baileys').loadBaileysSync();
+
+    // Envoie un message interactif ; renvoie false si WhatsApp le refuse.
+    const sendInteractive = async (builder) => {
         const msg = generateWAMessageFromContent(from, {
             viewOnceMessage: {
                 message: {
                     messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-                    interactiveMessage,
+                    interactiveMessage: builder,
                 },
             },
         }, { userJid: rich.user?.id, quoted: fakeSystem });
@@ -339,15 +304,71 @@ case 'menu': {
         return true;
     };
 
+    // Prépare la photo d'en-tête depuis le buffer gardé en mémoire.
+    const prepareHeaderImage = async () => {
+        try {
+            const imageBuffer = await menuLib.loadMenuImage();
+            const imageContent = imageBuffer ? { image: imageBuffer } : { image: { url: menuLib.MENU_IMAGE_URL } };
+            const media = await prepareWAMessageMedia(imageContent, { upload: rich.waUploadToServer });
+            return media?.imageMessage ? media : null;
+        } catch (e) {
+            console.log('menu: image en-tête indisponible -', e?.message || e);
+            return null;
+        }
+    };
+
+    // 1) `.menu` tout court : ACCUEIL, sans photo. Juste le nom et la
+    //    présentation, avec deux boutons pour demander les commandes.
+    if (command === 'menu') {
+        const intro = menuLib.buildIntro({ pushName: m.pushName, isPublic: rich.public, connected: true });
+        try {
+            const { interactiveMessage } = buildIntroButtons({ introBody: intro });
+            await sendInteractive(interactiveMessage);
+        } catch (e) {
+            console.log('menu: accueil interactif refusé, repli texte -', e?.message || e);
+            await rich.sendMessage(from, { text: buildIntroFallback(intro) }, { quoted: fakeSystem });
+        }
+        break;
+    }
+
+    // 2) `.allmenu` / `.bugmenu` / `.bug` : les COMMANDES, avec la photo.
+    let commandsText = '';
     try {
-        await sendInteractive();
+        commandsText = await menuLib.fetchCommandsFromChannel(rich, { count: 5 });
+    } catch (e) {
+        console.log('menu: lecture chaîne impossible -', e?.message || e);
+    }
+    const isBug = command === 'bugmenu';
+    // Le texte publié sur la chaîne sert de source ; à défaut, le texte de
+    // secours. `.bugmenu` ne garde que la section BUG.
+    commandsText = isBug
+        ? (menuLib.extractSection(commandsText, 'bug') || menuLib.extractSection('', 'bug'))
+        : commandsText;
+
+    const composed = menuLib.composeMenu({
+        pushName: m.pushName,
+        isPublic: rich.public,
+        connected: true,
+        commandsText,
+    });
+
+    const channelUrl = menuLib.NEWSLETTER_URL;
+    const headerImage = await prepareHeaderImage();
+    try {
+        const { interactiveMessage } = buildMenuButtons({
+            menuBody: composed.text,
+            headerImage,
+            channelUrl,
+            mode: isBug ? 'bug' : 'all',
+        });
+        await sendInteractive(interactiveMessage);
     } catch (e) {
         console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
         const imageBuffer = await menuLib.loadMenuImage();
         const fallbackImage = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
         await rich.sendMessage(from, {
             image: fallbackImage,
-            caption: buildMenuFallback(composed.text),
+            caption: buildMenuFallback(composed.text, { channelUrl }),
         }, { quoted: fakeSystem });
     }
 }

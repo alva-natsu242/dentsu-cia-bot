@@ -216,23 +216,41 @@
   /*
    * Où joindre l'API.
    * - Servi par server.js : même origine, on ne met rien.
-   * - Servi par Cloudflare Pages : la réécriture `_redirects` fait suivre
-   *   `/api/*` vers le serveur Node. Si un hébergeur ne suit pas la
-   *   réécriture, on retombe sur l'adresse complète via ?api=https://…
-   *   (ou la balise <meta name="pair-api">).
+   * - Servi par Cloudflare Pages : la Function `functions/api/[[path]].js`
+   *   relaie `/api/*` vers le serveur Node. Si ce relais n'est pas actif, on
+   *   bascule sur la balise <meta name="pair-api"> (adresse directe) ou sur
+   *   ?api=https://…
    */
   const API_PARAM = new URLSearchParams(location.search).get('api') || '';
   const API_META = document.querySelector('meta[name="pair-api"]')?.content || '';
-  const API_BASE = /^https?:\/\//i.test(API_PARAM)
-    ? API_PARAM.replace(/\/+$/, '')
-    : (/^https?:\/\//i.test(API_META) ? API_META.replace(/\/+$/, '') : '');
-  const api = (path) => API_BASE + path;
+  const normalizeBase = (value) => (/^https?:\/\//i.test(value) ? value.replace(/\/+$/, '') : '');
+
+  // Base choisie explicitement (?api= ou <meta>) ; '' = même origine.
+  let apiBase = normalizeBase(API_PARAM) || normalizeBase(API_META);
+  const api = (path) => apiBase + path;
 
   /*
    * Lit une réponse JSON sans jamais casser la page : si le proxy n'est pas
    * actif, l'hébergeur renvoie du HTML et JSON.parse échouait avec un message
    * incompréhensible.
    */
+  /*
+   * Certains hébergements statiques (Cloudflare Pages) ne suivent pas la
+   * réécriture `/api/*`. On teste une fois : si la réponse n'est pas du JSON,
+   * on bascule sur l'adresse directe du serveur (méta `pair-api`).
+   */
+  let apiChecked = apiBase !== '';
+  async function ensureApi() {
+    if (apiChecked || !normalizeBase(API_META)) return;
+    try {
+      const res = await fetch('/api/status?number=0', { cache: 'no-store' });
+      const type = res.headers.get('content-type') || '';
+      if (res.status !== 404 || type.includes('json')) { apiChecked = true; return; }
+    } catch { /* réseau : on bascule */ }
+    apiBase = normalizeBase(API_META);
+    apiChecked = true;
+  }
+
   async function readJson(res) {
     const text = await res.text();
     try {
@@ -318,6 +336,7 @@
 
   async function poll() {
     if (!currentNumber) return;
+    await ensureApi();
     try {
       const r = await fetch(api('/api/status?number=' + encodeURIComponent(currentNumber)), { cache: 'no-store' });
       const d = await readJson(r);
@@ -361,6 +380,7 @@
     out.classList.add('show');
     setCode(null);
     setStatus('⏳ Sending the request…');
+    await ensureApi();
     try {
       const r = await fetch(api('/api/pair'), {
         method: 'POST',

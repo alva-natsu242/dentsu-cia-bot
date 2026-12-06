@@ -40,24 +40,24 @@ if (!fs.existsSync(SRC)) {
 fs.mkdirSync(OUT, { recursive: true });
 
 // 1) La page de jumelage devient l'index du site.
-const html = fs.readFileSync(SRC, "utf8");
+let html = fs.readFileSync(SRC, "utf8");
+// Adresse directe du serveur : secours si le proxy `/api/*` n'est pas suivi.
+const apiMeta = `<meta name="pair-api" content="https://${HOST}">`;
+// Attention : le script de la page mentionne aussi `meta[name="pair-api"]`,
+// on cherche donc la balise complète, pas le simple nom.
+if (!html.includes('name="pair-api" content=')) {
+  html = html.replace(/<meta name="theme-color"[^>]*>/, (tag) => `${tag}\n${apiMeta}`);
+}
 fs.writeFileSync(path.join(OUT, "index.html"), html);
 
 
-/* 2) Proxy des appels API vers le serveur Node.
- *
- * `200` = réécriture côté Cloudflare (le navigateur reste sur le domaine
- * pages.dev, donc pas de CORS et le `?secret=` continue de fonctionner).
- * L'ordre compte : les règles les plus précises d'abord.
- */
-const redirects = [
-  "# Généré par scripts/build-pages.mjs — ne pas éditer à la main.",
-  "# Les appels /api/* partent vers le serveur Node qui fait tourner le bot.",
-  "# Statut 200 = réécriture (proxy) : le navigateur reste sur pages.dev.",
-  `/api/* https://${HOST}/api/:splat 200`,
-  "",
-].join("\n");
-fs.writeFileSync(path.join(OUT, "_redirects"), redirects);
+/* 2) Plus de `_redirects` : Cloudflare Pages n'y autorise pas le proxy vers
+ * un domaine externe. Le relais est fait par `functions/api/[[path]].js`
+ * (Function Pages). On supprime un éventuel ancien fichier. */
+for (const stale of ["_redirects"]) {
+  try { fs.rmSync(path.join(OUT, stale), { force: true }); } catch {}
+  try { fs.rmSync(path.join(ROOT, stale), { force: true }); } catch {}
+}
 
 // 3) En-têtes de sécurité (Pages les applique sans configuration).
 const headers = [
@@ -106,7 +106,7 @@ fs.writeFileSync(path.join(OUT, "404.html"), notFound);
 /* Les fichiers `_redirects` / `_headers` sont cherchés à la RACINE du
  * déploiement. On les copie aussi à côté de `public/`, pour que le site
  * fonctionne même si Cloudflare est réglé sur la racine du dépôt. */
-for (const name of ["index.html", "404.html", "_redirects", "_headers"]) {
+for (const name of ["index.html", "404.html", "_headers"]) {
   fs.copyFileSync(path.join(OUT, name), path.join(ROOT, name));
 }
 // Cloudflare ne sert que ces fichiers si le dossier de sortie est la racine.
@@ -115,8 +115,6 @@ const assetsIgnore = [
   "*",
   "!index.html",
   "!404.html",
-  "!_redirects",
-  "!_headers",
   "!pairing/",
   "!pairing/index.html",
   "",

@@ -1,4 +1,0 @@
-# Généré par scripts/build-pages.mjs — ne pas éditer à la main.
-# Les appels /api/* partent vers le serveur Node qui fait tourner le bot.
-# Statut 200 = réécriture (proxy) : le navigateur reste sur pages.dev.
-/api/* https://dentsu-kill-bot.onrender.com/api/:splat 200

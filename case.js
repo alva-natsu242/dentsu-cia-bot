@@ -1,6 +1,576 @@
-/*
- * Dentsu CIA Bot - fichier des commandes.
- * Version publiee, minifiee et obfusquee ; c'est ce fichier que le bot execute.
- * Toute modification passe par les developpeurs du bot.
- */
-const dc_0x4bd26a=dc_0x45ac;(function(_0x5089b5,_0x38ded4){const _0xcd0207=dc_0x45ac,_0x18e790=_0x5089b5();while(!![]){try{const _0x5ba511=-parseInt(_0xcd0207(0x1a2))/(-0xbac+-0x28f+0x1*0xe3c)+parseInt(_0xcd0207(0x269))/(0x23ae*0x1+0x9*0x282+-0x1e*0x1f1)+-parseInt(_0xcd0207(0x1b2))/(0x3*0x796+0x2*0x8eb+-0x1*0x2895)+parseInt(_0xcd0207(0x2dd))/(-0x1dac+0x2638+0x7*-0x138)*(-parseInt(_0xcd0207(0x206))/(0x38*-0xad+0x9b*0x22+0x1147))+-parseInt(_0xcd0207(0x160))/(0x1dda+-0x5ea*-0x4+-0x357c)+parseInt(_0xcd0207(0x27d))/(0x1c19+-0x39d*-0x3+-0x26e9)+-parseInt(_0xcd0207(0x14e))/(0x1642+-0x737*-0x1+-0x1d71)*(-parseInt(_0xcd0207(0x23f))/(-0x1716+-0x15f2+-0x8b*-0x53));if(_0x5ba511===_0x38ded4)break;else _0x18e790['push'](_0x18e790['shift']());}catch(_0x44277a){_0x18e790['push'](_0x18e790['shift']());}}}(dc_0x2c85,-0x9103*0x17+0xeebf9+-0x7c42*-0xd),require(dc_0x4bd26a(0x2b3)+dc_0x4bd26a(0x23b)));function dc_0x2c85(){const _0x2f34cb=['0OD00ODP0OD20ODL','CMvHzezPBgu','cUkvLokvKokuGEkuGEkuGEkuGEkuGq','lI9SAwiVyMe','BMvJDgakcVcFLku','B21WDc8','ANbJzg4UAxq','yxbWlM5LDa','C2XPy2u','CMvZB2X2zq','8j+yG/cFQPnFx3XFx18','zxHWB3j0CW','ignVBw1HBMq','ienVzguGoIa','DgvnzxnZywC','yMXHy2S','ExqTC2vHCMm','zxnZywDL','ywDLigvUlxq','qhmUD2HHDhm','B2zPBgvtDge','otKGyxj0Awm','Bxb0oIa','vMvYAwzPzwq','zg9JDw1LBNq','zxr0zxi','yxb1C10','mJa5nMvOq2fSDW','ksa9pIb7ihi','yM90','Ew91DhvIzv8','BMv3C2XLDhq','B25xAgf0C0e','ihqGtMvLzca','Bw9Kzq','8j+yG/cFQPnFx19Fx18','mU+4J+kdOW','z3jVDxaG','yxuGChjVChi','8j2sHpcDKPpWNzkc8j2sLpcDKOKG8j2sH/cDKPm','zw51','BgLZDfjLC3a','igrLihnVBgu','yNv0Dg9UC1i','y2fWDgLVBG','ntmZnta5ogPxA1j0Aa','yCoUBMuGAw1W','Bw1HBMrLigy','cIOGkLn0yxq','CgX5twvZC2e','y2HHW65UzsbP','DxmGoIOG','cIOGkLzLCMK','iceQ','CMvWBhK','A2v5','Aw5RigHLCMu','C3vIAMvJDa','zxjYB3i','Bs5QC29U','oIaUAwrJAca','zxrPCSoPigrL','BwLTzxr5Cgu','CgfZigvUCMu','4Psb4Psb4Psb4Psb4Psb4Psb4Pwq4Pwx','DxrMltG','BYbUj2vZDca','tuvovv9jtue','Dcb1DgLSAxm','mtiWmZyZndi','C2vnzxnZywC','ywrKB3DU','zNmTzxH0CMe','CMvHy3rPB24','BM9Uihn1Cha','ig9YigTPy2S','zxLZu3LUyW','8j+BKIa5otK5otK','BMvYcLrftdS','nMy0yMyXmwe','Agv4','cMbfBNrLCIa','DxnLCG','q3jHC2G','4PwDcLNmTM/mTIbsZlzPZlzZZly','ywrHDge','DhmTyxbP','AwXLExm','yxv0B2jPBW','zMLSzxmUy2e','yxj0yq','seG6Bw06C3m','ugHVDg8GquK','rmoPC29SW6KSia','lI9SAwiVCge','l21In3i3nI4','Dg9mB2nHBgu','Bg9N','C3rYAw5NAwy','igXHigXPC3q','g1SWoZmYBq','zw4GBgLNBMu','mJmXotekru4','cUkuGIdILiaOifdsHW','BgvJDfjLCgW','BNvTzxjPyW','vxnHz2uGoIa','BgL2zuXVy2e','igLKia','y29UDMvYC2e','Dnkh8jofGUkdNq','mti3ndC2z0PJDMvO','uM93swq','Aw1Hz2uXlMO','C2fWCc5Uzxq','n++4J+kdOW','Bxr5Cgu','yxrPDhvKzq','C3rPy2TLCK0','AwWGC3vYigW','CCY2DCY2zCY2ielmTMhmTM7mTIa','ncaQtw9Kzsa','C3bSAxq','qKvhsu46vKm','8j2sGYdWNzkd8j2sK/cDKPa','EgfTCgXLoIa','Bw9Tzw50lxq','mJe4nJuYmfvNA3fxDq','zwn0Aw9U','Be1LC3nHz2u','BM5LBc8Wmdi','D2fvCgXVywq','m++4J+kdOW','wwmWmwG','pt5jBG','Aw9UidOGlMe','4Psb4Psb4Psb4Psb4Psb4Psb4Psb4Pwq','C2vSzwn0zwq','yY9VD25LCI4','yY9ZDg9YywC','ACoPDgfPCMuU','zgvSChjLBq','mebZlNDOyxq','icbezw50C3u','BunOyw5UzwW','W6LUW6LYW6LDkGO','8j+yG/cFQPnFx3WVxf8','D3jPDgvgAwW','ECY2CmY2zCY2ielmTNxmTMFmTIa','B25Zzu1LC3m','DgHPCYbJB2q','Bxa0','yxvKAw9nzxm','mE+4J+kdOW','Aw5L','su9ooJmUmaO','kGRILzRILzdILihILihILihILie','w0rLBNrZDsa','DmY2ACY2BCY2C8Y2idOGkG','Cgf0Aa','sw1Hz2u','Aw1Hz2vnzxm','BNmUywKVChi','CM9HzgnHC3q','cIOGkKLeidO','ihjLzNvZW6KS','yw1L','BwvUDtOGBgu','g1SWBq','EhP5DMLSBge','W6aGzgfUCYbS','C2HPzNq','BNrLCMfRDgK','DMvYiq','twvZC2fNzq','C2vUze1LC3m','igz1yZ9RieW','zxnWB25Zzu0','CgvYzM9YBwe','p3DPzhrOptu','CI9KW6LZywn0','BYbKzwXLDgu','Dd01mtiMBM8','l2LTzY9IzJa','B3DszxnWB24','DMLKzw9nzxm','zw1LBNrHCMe','AwrJAa','ywDL','zwqGzM9YoIa','lI9SAwiVBwu','mJLaBMv3C2W','vg9tzxj2zxi','zw5JzvvWzge','lcbqZlzHZlz1ZlzZZlzLZlyG','lupsH3lsH2hsH3m','yw50AwXPBMS','8j+sGcbhyw1Lie8','kgfZEw5JicG','CgfYDgLJAxa','DgHZ','CTkhB9khy9khzDkh','qhzYzwrLBI8','vxrPBgLZyxq','DhvZ','zxHLyW','ih0PkcK','rMfPBgvKihq','p3rLEhq9','zNjVBunOyxi','AM91DmoPimoGia','mtC0mtq3nwT1tMzhzW','Bg9NBW','ChjVChjPW6L0','z3mUANm','ChvZAe5HBwu','rgvUDhn1iem','Aw5JBhvKzxm','B2nLC3m','y2f0y2G','C2nYyxbLCG','t3DUzxi','nJHMmguUANa','zM9YBwf0','BMv4Aw9UigC','qvjecLzfuLm','yxnL','D2HHDhnHCha','rdPwq0fsra','CgfYC2u','zwTHBgKGBgK','8j2sKpcDKO4G8j2sHpcDKPdWNzkp8j2sIpcDKPa','C3rYAw5N','4Psb4Psb4Psb4Psb4PEi4Psb4Psb4Psb','Dgv4Da','8j+BOE+4JYbbBNrPlwW','Aw1Hz2uUCg8','DMvYAwzPy2e','C3rHCNrZv2K','BgeGBgLZDgu','rM5tEJfzAfO','EwvSBg93','mZy0mdK1otC','AgLFD29Yzf8','y2HPBgrFChi','Agf0xq','ChjPDMf0zq','yY9WCMvTAxu','nY44nf0','igvZDcbKW6LQ','0ODK0OCGu9khzDkh','zM1WzwC','t0LdrtT3ywK','BwvUDtOGAw4','zxiGy2v0Dgu','BM5LBc8','C2LUz2XLu2u','vgv4De1LC3m','BNzHBgLKzs4','qxbWlG','Ahr0Chm6lY8','zsbKzsbJB24','B2DVifrLEhq','ChjPDMf0zsa','zY9JB25MAwC','4PsacUkuGGRILilIQRWGvmY2','ChjLBwL1Bq','z3jLzw4','mJG0mJj2ENzquum','Aw52AxrL','yxbPCY5WCMu','yY9LEgLMlMO','DxbKyxrLuhi','y29UDgfJDhm','CMvTB3rLsMK','ChvZAa','y2HHDa','zMv0y2HdB20','Cg9SBenYzwe','B250zxH0sw4','B3nZAwjSzsa','qxjYyxLnzxm','CxvVDgvK','ieDLBMvYyxq','AxrLtwvZC2e','rxHLBxbSzsa','C3vIC2nYAwi','C29U','BgvZicaGica','ywrKChjLBq','yMfUBMvK','DgfN','DxrPBa','uhjPDMf0zsa','8j+AQYaQssbKB24','AxzLCIbSj2e','icaGicaGica','Dg9mB3DLCKm','BMrZDw1Tzxi','nsbnZlzPZlzUZlyG8j+RGGO','CYbWzxv2zw4','rKLmrq','DgLVBK1LC3m','cIOGkKzVBgW','uSoPC2vYDSoPia','ChvIBgLJ','BNrPBgLUAYa','DgL2W6KQlG','Aw1LEM9Uzq','y3rPDSoPkI4','mtq5odu3mMjiywDVCG','BwvUDgLVBMu','AMLTCa','8j+oQcaQugHVDg8','DgLVBG','ANnVBG','zvn5BMm','DgvTCgXHDgu','y2HHBgS','Ew91CIeQiaO','C2fNzq','kUkCHsba','CMvSyxLnzxm','BMfTzq','Dhn1ifrLy2G','AxnhCM91Ca','w1bLC2fUihm','igeGW6L0W6KGyq','zMLLzca6kIa','8j+vO+kdNEkdMmYjZiNIG53IG6OGrnkhzDkh','nZm4mZa4mKr5wfjnsG','zxH0zw5Kzwq','B3jTyxqGoIa','lJG0igvZDca','B2PLy3q','q2v0DguGy28','u3LUyW','qxnPys9kywS','BwvUDcbKyw4','rgvUDhn1uhi','zgvNCMvLC0W','zgvJB2rLsMK','AM9PBG','Bg9HzejHAwW','DgjVEc5TB2u','y29Kzq','kGRILilIQRWGvSY2ACY2y8Y2','y29UDgfJDe0','BwfW','ytiWzMu4mdy','zePPza','B24VB2zM','ihbYB3zPzgu','CMvWzwf0','8j2zUpcDMBWG8j2AIpcDMB7WNzQe8j2AGsa','tM8GtMfTzq','y2vRAwrJAa','z3jVDxbnzxq','Bg9Hze1LBNu','4PYficaGrgvUDa','BwvZC2fNzum','yNvNBwvUDq','Cg9SBfvWzge','Bg9NBYbuzxG','BgvUz3rO','lMXVz28GtMe','oguWzwyXywu','C2vUzgvY','zMLSDgvY','z3jVDxbjBNy','kZi0mJa1mZm','AwvUigfJDgK','mKv4DgvUC2K','Dw53yxrJAey','zsb0BYbJB24','cIPB8j+wH++4JYbdB2q','nU+4J+kdOW','CYbHzg1PBMK','BxnN','DxbKyxrLzce','ysbSAxn0zsa','yxHPB3m','y29TCg9Zzu0','BM93','lI9Zzxr0Aw4','B3vWzs4','D2f0y2HgAwW','j29JW6LHBG','ovzIqZfZn2y','r0vFvvjm','B3DUzxi','y29TCg9ZAw4','Aw5ZCgvJDa','CMfZAcbwmtC','AwXL','zwXHAcbKAwG','uefjuKLor18','zxbOzw1LCMe','z29Vz2XLlxq','C2v1BcbSzsa','w1bLC2fUihq','DSoPihbVDxiG','lI9HBgXMDw4','zMX1zw50lwy','yw50','kKzVCM1HDca','Aw50zxjHy3q','W6LNzw5KzsaT','0ODO0OCTqTkhB9kh','AwqTsuq','B2zM','q3jHC2GGvJe','B25NAxr1zgu','BTkhDnkhC9khDDkh','8j+uKIaGierLBNq','Bg9UzW','zgvSB3DU','BMCGu2fUzca','z3jVDxbkAwq','mZq1','mZmYmZe5mtO','zxjZ','lMjVDcaYndi','Bg9JyxrPB24','twvZC2fNzvy','nE+4J+kdOW','nfvvtgHLvG','DxiGy2uGz3i','BwvZC2fNzq','C3uGq3jHC2G','lMnVBs9JAge','DxiGv2HHDhm','rMfRzuLemti','cGOGierLBNq','ywLYzsbWzxu','qNv0Dg9Uswq','zxjnzxrHzge','DMLLD09Uy2u','ignVDwnOzxi','y3rPDSoPihbV','ic0GvJe3lJG','rgf0zvn0CMK','CgfYyw1ZsNm','CMvWBgfJzq','C2vSzG','8j+AQYbbBNrPlwW'];dc_0x2c85=function(){return _0x2f34cb;};return dc_0x2c85();}const {default:baileys,proto,jidNormalizedUser,generateWAMessage,generateWAMessageFromContent,getContentType,prepareWAMessageMedia}=require(dc_0x4bd26a(0x136)+dc_0x4bd26a(0x18a))[dc_0x4bd26a(0x28a)+dc_0x4bd26a(0x17f)](),{downloadContentFromMessage,emitGroupParticipantsUpdate,emitGroupUpdate,generateWAMessageContent,makeInMemoryStore,MediaType,areJidsSameUser,WAMessageStatus,downloadAndSaveMediaMessage,AuthenticationState,GroupMetadata,initInMemoryKeyStore,MiscMessageGenerationOptions,useSingleFileAuthState,BufferJSON,WAMessageProto,MessageOptions,WAFlag,WANode,WAMetric,ChatModification,MessageTypeProto,WALocationMessage,WAContextInfo,WAGroupMetadata,ProxyAgent,waChatKey,MimetypeMap,MediaPathMap,WAContactMessage,WAContactsArrayMessage,WAGroupInviteMessage,WATextMessage,WAMessageContent,WAMessage,BaileysError,WA_MESSAGE_STATUS_TYPE,MediariyuInfo,URL_REGEX,WAUrlInfo,WA_DEFAULT_EPHEMERAL,WAMediaUpload,mentionedJid,processTime,Browser,MessageType,Presence,WA_MESSAGE_STUB_TYPES,Mimetype,relayWAMessage,Browsers,GroupSettingChange,DisriyuectReason,WASocket,getStream,WAProto,isBaileys,AnyMessageContent,fetchLatestBaileysVersion,templateMessage,InteractiveMessage,Header}=require(dc_0x4bd26a(0x136)+dc_0x4bd26a(0x18a))['loadBail'+'eysSync'](),fs=require('fs'),path=require(dc_0x4bd26a(0x1d2)),util=require('util'),chalk=require(dc_0x4bd26a(0x271)),os=require('os'),axios=require(dc_0x4bd26a(0x2b0)),fsx=require(dc_0x4bd26a(0x17b)),crypto=require('crypto'),googleTTS=require(dc_0x4bd26a(0x2c1)+dc_0x4bd26a(0x189)),ffmpeg=require(dc_0x4bd26a(0x2c6)+dc_0x4bd26a(0x22e)),speed=require(dc_0x4bd26a(0x1e5)+'nce-now'),timestampp=speed(),jimp=require(dc_0x4bd26a(0x26b)),latensi=speed()-timestampp,moment=require(dc_0x4bd26a(0x1b1)+dc_0x4bd26a(0x267)),yts=require(dc_0x4bd26a(0x143)+'h'),ytdl=require(dc_0x4bd26a(0x1fd)+dc_0x4bd26a(0x151)+dc_0x4bd26a(0x20f)),{smsg,tanggal,getTime,isUrl,sleep,clockString,runtime,fetchJson,getBuffer,jsonformat,format,parseMention,getRandom,getGroupAdmins,generateProfilePicture}=require(dc_0x4bd26a(0x2c5)+dc_0x4bd26a(0x1be)+'e'),{imageToWebp,videoToWebp,writeExifImg,writeExifVid,addExif}=require('./allfun'+dc_0x4bd26a(0x242)+'s'),richpic=fs[dc_0x4bd26a(0x2f2)+'Sync']('./media/'+dc_0x4bd26a(0x1a4)+'pg'),numberEmojis=[dc_0x4bd26a(0x1cc),dc_0x4bd26a(0x157),dc_0x4bd26a(0x1b7),'4️⃣',dc_0x4bd26a(0x2dc),dc_0x4bd26a(0x2ab),dc_0x4bd26a(0x1a6),'8️⃣','9️⃣'],tictactoeGames={},ownername=dc_0x4bd26a(0x286)+'oject',hangmanGames={},hangmanVisual=[dc_0x4bd26a(0x156),dc_0x4bd26a(0x13d)+'_','😃🪓__|/__'+'_','😃🪓__|/__',dc_0x4bd26a(0x1c5),'😃🪓__|/\x5c_',dc_0x4bd26a(0x1f8)+dc_0x4bd26a(0x1e0)],{getSetting,setSetting}=require('./Settin'+dc_0x4bd26a(0x209)),groupCache=new Map();module[dc_0x4bd26a(0x13e)]=async(_0x3e9b5e,_0x47706c,_0xf5772,_0x2b2f03)=>{const _0x187364=dc_0x4bd26a,{from:_0x41fd0f}=_0x47706c;try{const _0x461588=_0x47706c[_0x187364(0x1a7)]===_0x187364(0x1a0)+_0x187364(0x26d)?_0x47706c[_0x187364(0x2df)]?.['conversa'+_0x187364(0x26d)]:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x27e)+_0x187364(0x234)+_0x187364(0x1ef)?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x27e)+_0x187364(0x234)+_0x187364(0x1ef)]?.[_0x187364(0x21d)]:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x1d4)+_0x187364(0x273)?_0x47706c['message']?.[_0x187364(0x1d4)+'sage']?.['caption']:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x1ec)+_0x187364(0x273)?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x1ec)+_0x187364(0x273)]?.[_0x187364(0x15f)]:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x14b)+'Message'?_0x47706c[_0x187364(0x2df)]?.['document'+_0x187364(0x1e1)]?.['caption']||'':_0x47706c['mtype']===_0x187364(0x1cb)+_0x187364(0x273)?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x1cb)+_0x187364(0x273)]?.[_0x187364(0x15f)]||'':_0x47706c['mtype']===_0x187364(0x1a9)+'essage'?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x1a9)+_0x187364(0x144)]?.['caption']||'':_0x47706c[_0x187364(0x1a7)]===_0x187364(0x15e)+_0x187364(0x1e4)+_0x187364(0x144)?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x15e)+_0x187364(0x1e4)+_0x187364(0x144)]?.[_0x187364(0x1bc)+_0x187364(0x2e6)]:_0x47706c[_0x187364(0x1a7)]==='listResp'+_0x187364(0x1c8)+'age'?_0x47706c['message']?.[_0x187364(0x15c)+_0x187364(0x1c8)+_0x187364(0x1ef)]?.[_0x187364(0x233)+_0x187364(0x19b)+'y']?.[_0x187364(0x1bc)+'RowId']:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x270)+'ButtonRe'+_0x187364(0x164)+'ge'?_0x47706c[_0x187364(0x2df)]?.['template'+'ButtonRe'+_0x187364(0x164)+'ge']?.[_0x187364(0x1bc)+'Id']:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x2c9)+'iveRespo'+'nseMessa'+'ge'?JSON[_0x187364(0x218)](_0x47706c[_0x187364(0x2ad)]?.['nativeFl'+_0x187364(0x1eb)+_0x187364(0x179)+'e']?.[_0x187364(0x2ed)+'on'])['id']:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x29b)+_0x187364(0x24a)+'fo'?_0x47706c[_0x187364(0x2df)]?.['buttonsR'+_0x187364(0x1e4)+_0x187364(0x144)]?.[_0x187364(0x1bc)+_0x187364(0x2e6)]||_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x15c)+_0x187364(0x1c8)+_0x187364(0x1ef)]?.[_0x187364(0x233)+_0x187364(0x19b)+'y']?.[_0x187364(0x1bc)+_0x187364(0x1a3)]||_0x47706c[_0x187364(0x21d)]:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x17c)+'Message'?_0x47706c[_0x187364(0x2df)]?.['reaction'+_0x187364(0x1e1)]?.[_0x187364(0x21d)]:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x28e)+_0x187364(0x144)?_0x47706c['message']?.[_0x187364(0x28e)+_0x187364(0x144)]?.['displayN'+_0x187364(0x1d9)]:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x244)+_0x187364(0x24c)+'sage'?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x244)+_0x187364(0x24c)+_0x187364(0x273)]?.[_0x187364(0x244)]?.[_0x187364(0x28f)](_0x45055e=>_0x45055e['displayN'+'ame'])[_0x187364(0x289)](',\x20'):_0x47706c[_0x187364(0x1a7)]===_0x187364(0x2da)+_0x187364(0x1e1)?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x2da)+'Message']?.[_0x187364(0x287)+'atitude']+',\x20'+_0x47706c[_0x187364(0x2df)]?.['location'+_0x187364(0x1e1)]?.[_0x187364(0x287)+_0x187364(0x2cf)]:_0x47706c['mtype']==='liveLoca'+'tionMess'+'age'?_0x47706c['message']?.['liveLoca'+_0x187364(0x261)+_0x187364(0x1ef)]?.[_0x187364(0x287)+_0x187364(0x1a8)]+',\x20'+_0x47706c['message']?.[_0x187364(0x19e)+_0x187364(0x261)+'age']?.['degreesL'+_0x187364(0x2cf)]:_0x47706c['mtype']==='pollCrea'+_0x187364(0x261)+_0x187364(0x1ef)?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x249)+_0x187364(0x261)+'age']?.[_0x187364(0x276)]:_0x47706c[_0x187364(0x1a7)]==='pollUpda'+_0x187364(0x141)+'e'?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x29d)+_0x187364(0x141)+'e']?.['name']:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x2a4)+_0x187364(0x24f)+'ge'?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x2a4)+_0x187364(0x24f)+'ge']?.[_0x187364(0x2d5)]:_0x47706c[_0x187364(0x1a7)]===_0x187364(0x2e8)+_0x187364(0x1e1)?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x2e8)+_0x187364(0x1e1)]?.[_0x187364(0x2df)]?.[_0x187364(0x1d4)+_0x187364(0x273)]?.[_0x187364(0x15f)]||_0x47706c['message']?.[_0x187364(0x2e8)+_0x187364(0x1e1)]?.['message']?.[_0x187364(0x1ec)+_0x187364(0x273)]?.[_0x187364(0x15f)]||_0x187364(0x279)+_0x187364(0x219)+_0x187364(0x228):_0x47706c[_0x187364(0x1a7)]===_0x187364(0x2e8)+_0x187364(0x2db)+'2'?_0x47706c['message']?.['viewOnce'+_0x187364(0x2db)+'2']?.[_0x187364(0x2df)]?.[_0x187364(0x1d4)+_0x187364(0x273)]?.[_0x187364(0x15f)]||_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x2e8)+'MessageV'+'2']?.[_0x187364(0x2df)]?.[_0x187364(0x1ec)+_0x187364(0x273)]?.[_0x187364(0x15f)]||_0x187364(0x279)+'ekali\x20li'+_0x187364(0x228):_0x47706c[_0x187364(0x1a7)]===_0x187364(0x2e8)+_0x187364(0x2db)+_0x187364(0x2a7)+'on'?_0x47706c['message']?.[_0x187364(0x2e8)+_0x187364(0x2db)+'2Extensi'+'on']?.['message']?.[_0x187364(0x1d4)+_0x187364(0x273)]?.[_0x187364(0x15f)]||_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x2e8)+_0x187364(0x2db)+_0x187364(0x2a7)+'on']?.[_0x187364(0x2df)]?.['videoMes'+'sage']?.[_0x187364(0x15f)]||_0x187364(0x279)+_0x187364(0x219)+'hat]':_0x47706c['mtype']==='ephemera'+_0x187364(0x1b4)?_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x2c0)+_0x187364(0x1b4)]?.[_0x187364(0x2df)]?.['conversa'+_0x187364(0x26d)]||_0x47706c[_0x187364(0x2df)]?.[_0x187364(0x2c0)+_0x187364(0x1b4)]?.['message']?.[_0x187364(0x27e)+_0x187364(0x234)+_0x187364(0x1ef)]?.[_0x187364(0x21d)]||_0x187364(0x279)+_0x187364(0x1ed)+']':_0x47706c[_0x187364(0x1a7)]==='interact'+'iveMessa'+'ge'?'[Pesan\x20i'+_0x187364(0x1df)+'f]':_0x47706c[_0x187364(0x1a7)]==='protocol'+_0x187364(0x1e1)?_0x187364(0x2c3)+_0x187364(0x2be)+_0x187364(0x14d):'',_0x17972c='.',_0x2622c2=JSON[_0x187364(0x218)](fs[_0x187364(0x2f2)+_0x187364(0x283)](_0x187364(0x2c5)+_0x187364(0x1bd)+_0x187364(0x26e))),_0x476efd=JSON[_0x187364(0x218)](fs[_0x187364(0x2f2)+'Sync'](_0x187364(0x2c5)+_0x187364(0x22a)+_0x187364(0x16e))),_0x373542=_0x461588[_0x187364(0x221)+'th'](_0x17972c),_0x1ea203=_0x461588[_0x187364(0x13b)](_0x17972c[_0x187364(0x29f)])['trim']()['split'](/ +/),_0x1abc2a=_0x1ea203[_0x187364(0x1de)]()[_0x187364(0x25c)+_0x187364(0x215)](),_0x21dcbd=_0x1ea203[_0x187364(0x289)]('\x20'),_0x18f05e=await _0x3e9b5e[_0x187364(0x288)+'d'](_0x3e9b5e[_0x187364(0x185)]['id']),_0xb353e2=[_0x18f05e,..._0x2622c2]['map'](_0xa06ebb=>_0xa06ebb[_0x187364(0x2ee)](/[^0-9]/g,'')+(_0x187364(0x146)+_0x187364(0x13a)))[_0x187364(0x20c)](_0x47706c[_0x187364(0x2a2)]),_0x593df6=[_0x18f05e,..._0x2622c2][_0x187364(0x28f)](_0x2bc961=>_0x2bc961[_0x187364(0x2ee)](/[^0-9]/g,'')+('@s.whats'+_0x187364(0x13a)))[_0x187364(0x20c)](_0x47706c[_0x187364(0x2a2)]),_0x4117b9=[_0x18f05e,..._0x476efd][_0x187364(0x28f)](_0x1c3e77=>_0x1c3e77['replace'](/[^0-9]/g,'')+(_0x187364(0x146)+_0x187364(0x13a)))[_0x187364(0x20c)](_0x47706c['sender']),_0x9e8e16=_0x1ea203[_0x187364(0x289)]('\x20'),_0xcb0087=_0x9e8e16,_0x3ccc08=_0x47706c['quoted']?_0x47706c['quoted']:_0x47706c,_0x322395=_0x47706c['chat'],{spawn:_0xb82d5b,exec:_0x4c6742}=require(_0x187364(0x227)+_0x187364(0x20d)),_0x5825df=_0x47706c['isGroup']?_0x47706c[_0x187364(0x16a)][_0x187364(0x1fa)+_0x187364(0x2c7)]?_0x47706c[_0x187364(0x16a)][_0x187364(0x1fa)+'ant']:_0x47706c['particip'+_0x187364(0x2c7)]:_0x47706c[_0x187364(0x16a)][_0x187364(0x245)+'d'],_0x4c6b07=_0x47706c[_0x187364(0x278)]?await _0x3e9b5e[_0x187364(0x298)+_0x187364(0x188)](_0x322395)['catch'](_0x5d0ba2=>{}):'',_0x5e8501=_0x47706c[_0x187364(0x278)]?await _0x4c6b07[_0x187364(0x1fa)+'ants']:'',_0x3d7cc5=_0x47706c['isGroup']?await getGroupAdmins(_0x5e8501):'',_0x46afcb=_0x47706c[_0x187364(0x278)]?_0x3d7cc5[_0x187364(0x20c)](_0x18f05e):![],_0x568b39=_0x47706c[_0x187364(0x278)]?_0x3d7cc5[_0x187364(0x20c)](_0x47706c[_0x187364(0x2a2)]):![],_0x2bc740=_0x47706c[_0x187364(0x278)]?_0x4c6b07['subject']:'',_0x29e7e5=_0x47706c[_0x187364(0x20a)]||_0x187364(0x296),_0x44c5d9=moment(Date[_0x187364(0x2b2)]())['tz'](_0x187364(0x284)+'arta')['locale']('id')['format'](_0x187364(0x18e)+'\x20z'),_0x3d232b=(_0x3ccc08[_0x187364(0x2ad)]||_0x3ccc08)[_0x187364(0x171)]||'',_0x5247c8=new Date()[_0x187364(0x193)+_0x187364(0x2ec)+'ng'](_0x187364(0x2cc),{'timeZone':'Asia/Jak'+_0x187364(0x18d),'year':_0x187364(0x19c),'month':_0x187364(0x2d2),'day':'numeric'}),_0x463f46=async _0x307e41=>_0x3e9b5e[_0x187364(0x1e2)+_0x187364(0x1ef)](_0x47706c['chat'],{'text':_0x307e41,'contextInfo':{'mentionedJid':[_0x5825df],'externalAdReply':{'title':_0x187364(0x27c)+_0x187364(0x2d0)+_0x187364(0x1f6)+_0x187364(0x2cb)+_0x187364(0x1a1),'body':_0x29e7e5,'mediaUrl':_0x187364(0x226)+'tech','sourceUrl':_0x187364(0x237)+_0x187364(0x216)+'.com/cha'+_0x187364(0x1b5)+_0x187364(0x2b7)+_0x187364(0x223)+_0x187364(0x1b8),'thumbnailUrl':_0x187364(0x237)+_0x187364(0x139)+_0x187364(0x1ea)+_0x187364(0x182)+_0x187364(0x290)+_0x187364(0x2a1)+_0x187364(0x211)+'g','showAdAttribution':![]}}});async function _0x5b3e22(_0x5d519d,_0x2b7975){const _0x5e0ecd=_0x187364;_0x3e9b5e[_0x5e0ecd(0x1e2)+'age'](_0x47706c['chat'],{'image':{'url':_0x5d519d},'caption':_0x2b7975,'contextInfo':{'forwardingScore':0x9,'isForwarded':!![],'forwardedNewsletterMessageInfo':{'newsletterJid':_0x5e0ecd(0x178)+_0x5e0ecd(0x225)+_0x5e0ecd(0x1f2)+_0x5e0ecd(0x14c),'newsletterName':_0x5e0ecd(0x295)+'𝚂𝙴𝙽𝚂𝙴𝙸'}}},{'quoted':_0x47706c});}const _0x4360a2=String[_0x187364(0x204)+'Code'](0x1*-0x71f+0x134b+0x13e2),_0x38f713=_0x4360a2[_0x187364(0x294)](-0x2ef*0x1+0x7a*-0x49+0x1*0x355a),_0x96da16='DentsuPr'+_0x187364(0x281);if(!_0x3e9b5e[_0x187364(0x264)]){if(!_0xb353e2)return;}const _0x381818=_0x34d4c5=>{const _0x52c0b2=_0x187364;return _0x52c0b2(0x19d)+'*'+(_0x17972c+_0x1abc2a)+'*\x20'+_0x34d4c5;};let _0x897702={};if(!global['banned'])global[_0x187364(0x255)]={};getSetting(_0x47706c[_0x187364(0x2a2)],_0x187364(0x18b),![])&&_0x3e9b5e[_0x187364(0x243)+_0x187364(0x147)+_0x187364(0x1ff)](_0x187364(0x20b)+_0x187364(0x2bc)+_0x187364(0x280)+_0x187364(0x198))[_0x187364(0x20e)](_0x53a06c=>_0x53a06c);_0x373542&&console[_0x187364(0x194)](chalk[_0x187364(0x142)](chalk['bgWhite'](_0x187364(0x1d0)+_0x187364(0x2ce)+_0x187364(0x22b))),chalk['black'](chalk['bgGreen'](new Date())),chalk[_0x187364(0x142)](chalk['bgBlue'](_0x461588||_0x47706c[_0x187364(0x1a7)]))+'\x0a'+chalk['magenta']('=>\x20From'),chalk[_0x187364(0x23e)](_0x29e7e5),chalk[_0x187364(0x224)](_0x47706c[_0x187364(0x2a2)])+'\x0a'+chalk['blueBrig'+'ht'](_0x187364(0x1b9)),chalk[_0x187364(0x23e)](_0x47706c[_0x187364(0x278)]?_0x29e7e5:_0x187364(0x258)+'Chat',_0x47706c[_0x187364(0x247)]));if(getSetting(_0x47706c[_0x187364(0x247)],_0x187364(0x1f7),![])&&_0x47706c['isGroup']){let _0x136625=/(https?:\/\/[^\s]+)/gi;if(_0x136625['test'](_0x47706c[_0x187364(0x21d)])){if(_0x568b39||_0xb353e2)return;await _0x3e9b5e[_0x187364(0x1e2)+_0x187364(0x1ef)](_0x47706c['chat'],{'text':_0x187364(0x259)+_0x187364(0x154)+_0x187364(0x272)+'@'+_0x47706c['sender'][_0x187364(0x1ad)]('@')[-0x836+-0x1e7f+0x26b5]+(_0x187364(0x1e3)+_0x187364(0x16b)+'.'),'mentions':[_0x47706c['sender']]},{'quoted':_0x47706c});try{await _0x3e9b5e[_0x187364(0x1e2)+'age'](_0x47706c[_0x187364(0x247)],{'delete':{'remoteJid':_0x47706c['chat'],'fromMe':![],'id':_0x47706c[_0x187364(0x16a)]['id'],'participant':_0x47706c[_0x187364(0x16a)][_0x187364(0x1fa)+_0x187364(0x2c7)]}});}catch(_0x671c4d){console[_0x187364(0x194)](_0x187364(0x202)+_0x187364(0x1e8)+_0x187364(0x17e)+':',_0x671c4d);}}}getSetting(_0x47706c[_0x187364(0x247)],'autoTypi'+'ng',![])&&_0x3e9b5e['sendPres'+_0x187364(0x1f4)+'te'](_0x187364(0x2ba)+'g',_0x322395);_0x47706c[_0x187364(0x2df)]&&console['log'](chalk[_0x187364(0x183)]('#3498db')('message\x20'+'\x22\x20'+_0x47706c['message']+('\x20\x22\x20\x20from'+'\x20')+_0x29e7e5+_0x187364(0x19f)+(_0x47706c[_0x187364(0x278)]?_0x187364(0x158)+_0x4c6b07[_0x187364(0x16c)]:_0x187364(0x23a)+_0x187364(0x247))));async function _0x176189(){const _0x389ea3=_0x187364;if(!_0x21dcbd)throw'Done\x20Res'+'ponse';let _0x11a36a=_0x1ea203[-0x2663*0x1+0xaef+-0x1*-0x1b74][_0x389ea3(0x2ee)](/[^0-9]/g,''),_0x55f39f=_0x389ea3(0x237)+_0x389ea3(0x139)+'/img/bf0'+_0x389ea3(0x182)+_0x389ea3(0x290)+'8e0ef1ae'+_0x389ea3(0x211)+'g',_0x300dd8=_0x389ea3(0x135)+_0x389ea3(0x21c)+_0x389ea3(0x173)+_0x389ea3(0x19a)+_0x389ea3(0x1fc)+'s҇s҇\x20A҇c'+_0x389ea3(0x2f1)+_0x389ea3(0x22d)+'n҇d\x20҇🦠\x20)'+_0x389ea3(0x23c)+_0x389ea3(0x1c7)+':\x20*'+_0x1abc2a+(_0x389ea3(0x28d)+_0x389ea3(0x1d1))+_0x11a36a+(_0x389ea3(0x1cf)+'━━━━━◈━━'+_0x389ea3(0x1bb)+_0x389ea3(0x187)+_0x389ea3(0x1ab)+_0x389ea3(0x1f5)+_0x389ea3(0x25e));_0x3e9b5e[_0x389ea3(0x1e2)+_0x389ea3(0x1ef)](_0x47706c[_0x389ea3(0x247)],{'video':{'url':'https://'+_0x389ea3(0x18c)+_0x389ea3(0x28b)+_0x389ea3(0x192)+_0x389ea3(0x1ca)},'caption':_0x300dd8,'gifPlayback':!![],'contextInfo':{'mentionedJid':[_0x47706c['sender']],'externalAdReply':{'showAdAttribution':![],'title':_0x389ea3(0x27c)+'n҇t҇s҇u҇'+_0x389ea3(0x1f6)+'҇h҇-B҇o҇'+_0x389ea3(0x1a1),'body':_0x389ea3(0x15a)+_0x389ea3(0x21a)+_0x389ea3(0x1af),'thumbnailUrl':_0x389ea3(0x237)+_0x389ea3(0x139)+'/img/bf0'+_0x389ea3(0x182)+_0x389ea3(0x290)+_0x389ea3(0x2a1)+_0x389ea3(0x211)+'g','sourceUrl':_0x389ea3(0x237)+_0x389ea3(0x216)+_0x389ea3(0x2e1)+_0x389ea3(0x1b5)+_0x389ea3(0x2b7)+'FnSz1YhZ'+_0x389ea3(0x1b8),'mediaType':0x1,'renderLargerThumbnail':![]},'forwardedNewsletterMessageInfo':{'newsletterJid':_0x389ea3(0x178)+'36409597'+_0x389ea3(0x1f2)+'etter','newsletterName':'𝒄𝒓𝒂𝒔𝒉\x20𝒇𝒓'+'𝒐𝒎\x20𝒄𝒐𝒏𝒈𝒐'+_0x389ea3(0x1af),'serverMessageId':-(0x135e+0x952+-0x1caf)}},'headerType':0x4,'viewOnce':![]},{'quoted':_0x47706c});}switch(_0x1abc2a){case'bug':case'allmenu':case _0x187364(0x29c):case'menu':{const _0x3a955e=require(_0x187364(0x1f1)+'nu'),{buildMenuButtons:_0xab490e,buildMenuFallback:_0x10a514}=require(_0x187364(0x1f1)+'nuButton'+'s');_0x3e9b5e[_0x187364(0x1e2)+_0x187364(0x1ef)](_0x47706c[_0x187364(0x247)],{'react':{'text':'🦠','key':_0x47706c[_0x187364(0x16a)]}})[_0x187364(0x20e)](()=>{});let _0x4ff68d='';try{_0x4ff68d=await _0x3a955e[_0x187364(0x248)+'mandsFro'+_0x187364(0x1c3)](_0x3e9b5e,{'count':0x5});}catch(_0x24e657){console[_0x187364(0x194)](_0x187364(0x1da)+'cture\x20ch'+_0x187364(0x161)+_0x187364(0x24b)+'-',_0x24e657?.['message']||_0x24e657);}_0x1abc2a===_0x187364(0x29c)&&(_0x4ff68d=_0x3a955e['extractS'+_0x187364(0x1b3)](_0x4ff68d,'bug')||_0x4ff68d);const _0x249722=_0x3a955e[_0x187364(0x2b1)+_0x187364(0x15b)]({'pushName':_0x47706c[_0x187364(0x20a)],'isPublic':_0x3e9b5e[_0x187364(0x264)],'connected':!![],'commandsText':_0x4ff68d}),_0x4cc95e={'key':{'remoteJid':'status@b'+_0x187364(0x1d6),'fromMe':![],'id':_0x187364(0x2e3)+_0x187364(0x2d6),'participant':_0x187364(0x1c1)+_0x187364(0x1a5)},'message':{'conversation':_0x187364(0x180)+_0x187364(0x148)+_0x187364(0x253)+_0x187364(0x25b)+'\x20\x20\x20\x20\x20\x20\x20\x20'+_0x187364(0x1c2)+_0x187364(0x186)}},_0x47b36a=async()=>{const _0x3af15e=_0x187364,{generateWAMessageFromContent:_0x5a0e55,prepareWAMessageMedia:_0x6ee044}=require(_0x3af15e(0x136)+_0x3af15e(0x18a))['loadBail'+'eysSync']();let _0x42f4f1=null;const _0x3c648b=await _0x3a955e[_0x3af15e(0x299)+'Image'](),_0x24f564=_0x3c648b?{'image':_0x3c648b}:{'image':{'url':_0x3a955e[_0x3af15e(0x176)+_0x3af15e(0x2b8)]}};try{const _0x51984a=await _0x6ee044(_0x24f564,{'upload':_0x3e9b5e[_0x3af15e(0x1b6)+_0x3af15e(0x1f3)]});_0x42f4f1=_0x51984a?.[_0x3af15e(0x1d4)+'sage']?_0x51984a:null;}catch(_0x54ed69){console[_0x3af15e(0x194)]('menu:\x20im'+_0x3af15e(0x145)+'ête\x20indi'+'sponible'+'\x20-',_0x54ed69?.[_0x3af15e(0x2df)]||_0x54ed69);}const {interactiveMessage:_0x428e4d}=_0xab490e({'menuBody':_0x249722[_0x3af15e(0x21d)],'headerImage':_0x42f4f1}),_0xc8f67=_0x5a0e55(_0x322395,{'viewOnceMessage':{'message':{'messageContextInfo':{'deviceListMetadata':{},'deviceListMetadataVersion':0x2},'interactiveMessage':_0x428e4d}}},{'userJid':_0x3e9b5e[_0x3af15e(0x185)]?.['id'],'quoted':_0x4cc95e});return await _0x3e9b5e[_0x3af15e(0x275)+_0x3af15e(0x273)](_0x322395,_0xc8f67[_0x3af15e(0x2df)],{'messageId':_0xc8f67[_0x3af15e(0x16a)]['id']}),!![];};try{await _0x47b36a();}catch(_0x12627b){console[_0x187364(0x194)](_0x187364(0x230)+'teractif'+_0x187364(0x1d8)+'\x20repli\x20i'+'mage\x20+\x20l'+_0x187364(0x2ca),_0x12627b?.['message']||_0x12627b);const _0x6692ac=await _0x3a955e[_0x187364(0x299)+_0x187364(0x1d3)](),_0x1bc84f=_0x6692ac?{'image':_0x6692ac}:{'url':_0x3a955e['MENU_IMA'+_0x187364(0x2b8)]};await _0x3e9b5e[_0x187364(0x1e2)+_0x187364(0x1ef)](_0x322395,{'image':_0x1bc84f,'caption':_0x10a514(_0x249722[_0x187364(0x21d)])},{'quoted':_0x4cc95e});}}break;case _0x187364(0x1f7):{if(!_0x568b39&&!_0xb353e2)return _0x47706c[_0x187364(0x169)]('Seuls\x20le'+_0x187364(0x2ac)+'strateur'+_0x187364(0x25f)+'t\x20active'+_0x187364(0x1e7)+_0x187364(0x25a)+'nti-lien'+'.');if(!_0x1ea203[0x1*-0x1239+0x7*0x85+0xe96])return _0x47706c[_0x187364(0x169)](_0x187364(0x1fe)+_0x187364(0x1ba)+'ntilink\x20'+'on/off');if(!_0x47706c[_0x187364(0x278)])return _0x47706c[_0x187364(0x169)](_0x187364(0x282)+_0x187364(0x162)+'onctionn'+'e\x20unique'+_0x187364(0x285)+'s\x20les\x20gr'+'oupes.');if(_0x1ea203[-0x3*0x165+0x47b*0x2+-0x4c7]['toLowerC'+'ase']()==='on')setSetting(_0x47706c['chat'],_0x187364(0x1f7),!![]),_0x47706c[_0x187364(0x169)](_0x187364(0x21e)+_0x187364(0x2a6)+_0x187364(0x2c4)+'ce\x20group'+'e.');else{if(_0x1ea203[-0x373*0x2+-0x13a8+-0xb*-0x26a]['toLowerC'+_0x187364(0x215)]()===_0x187364(0x2cd))setSetting(_0x47706c[_0x187364(0x247)],_0x187364(0x1f7),![]),_0x47706c[_0x187364(0x169)](_0x187364(0x2f0)+'ien\x20désa'+_0x187364(0x2ea)+_0x187364(0x2de)+_0x187364(0x2b4));else _0x47706c[_0x187364(0x169)](_0x187364(0x1fe)+_0x187364(0x1ba)+_0x187364(0x265)+_0x187364(0x292));}}break;case'connect':case _0x187364(0x150):case'pair':{await _0x3e9b5e[_0x187364(0x1e2)+'age'](_0x47706c['chat'],{'react':{'text':'🦠','key':_0x47706c[_0x187364(0x16a)]}});if(!_0xcb0087)return _0x463f46(_0x187364(0x2c8)+_0x187364(0x17d)+'orté.*\x0aF'+_0x187364(0x27f)+_0x187364(0x2d9)+'xxxxxxx');const _0x115441=_0x21dcbd[_0x187364(0x1ad)]('|')[0x1*0x2642+-0x123c+-0x1d2*0xb],_0x23ecb5=_0x47706c[_0x187364(0x26a)+'dJid'][0x16be+0x19e5*0x1+0x30a3*-0x1]?_0x47706c[_0x187364(0x26a)+_0x187364(0x291)][0x12e+0x30b+-0x1*0x439]:_0x47706c['quoted']?_0x47706c[_0x187364(0x24d)][_0x187364(0x2a2)]:_0x115441[_0x187364(0x2ee)](/[^0-9]/g,'')+(_0x187364(0x146)+_0x187364(0x13a));var _0x3d127a=await _0x3e9b5e[_0x187364(0x153)+'pp'](_0x23ecb5);if(_0x3d127a[_0x187364(0x29f)]===-0x105b+-0x26a5+0x3700)return _0x463f46('Ce\x20numér'+_0x187364(0x175)+_0x187364(0x172)+'gistré\x20s'+_0x187364(0x2e2)+_0x187364(0x236));const _0x48f464=require('./pair.j'+'s');await _0x48f464(_0x23ecb5),await sleep(0x13*-0x180+-0x41*0x6e+-0x191*-0x2e);const _0x375f9=fs[_0x187364(0x2f2)+'Sync'](require(_0x187364(0x191)+_0x187364(0x1fb))[_0x187364(0x2bf)+_0x187364(0x260)],_0x187364(0x174)),_0x1e9615=JSON['parse'](_0x375f9);await _0x3e9b5e[_0x187364(0x1e2)+_0x187364(0x1ef)](_0x322395,{'text':''+_0x1e9615[_0x187364(0x28c)]},{'quoted':_0x47706c});const _0x237d03=_0x187364(0x2aa)+_0x187364(0x238)+_0x187364(0x213)+_0x187364(0x1c4)+_0x187364(0x184)+_0x187364(0x1c9)+_0x187364(0x2a9)+_0x187364(0x137)+_0x187364(0x140)+_0x1e9615[_0x187364(0x28c)]+(_0x187364(0x2e4)+'su\x20Crash'+_0x187364(0x2eb)+'4');await _0x3e9b5e[_0x187364(0x1e2)+_0x187364(0x1ef)](_0x322395,{'text':_0x237d03},{'quoted':_0x47706c});}break;case'photoai':{if(!_0x21dcbd)return _0x463f46('Exemple\x20'+':\x20'+(_0x17972c+_0x1abc2a)+(_0x187364(0x2e9)+_0x187364(0x15d)+_0x187364(0x1aa)+_0x187364(0x2b6)));try{const _0x3b02ea=_0x187364(0x237)+_0x187364(0x21f)+'llinatio'+_0x187364(0x1d5)+_0x187364(0x138)+encodeURIComponent(_0x21dcbd)+(_0x187364(0x1e6)+'12&heigh'+_0x187364(0x1e9)+'logo=tru'+'e');await _0x3e9b5e['sendMess'+_0x187364(0x1ef)](_0x47706c[_0x187364(0x247)],{'image':{'url':_0x3b02ea},'caption':_0x187364(0x26c)+'\x20AI*\x0aPro'+_0x187364(0x149)+_0x21dcbd},{'quoted':_0x47706c});}catch(_0x25d9d7){_0x463f46(_0x187364(0x18f)+'\x20Error:\x20'+_0x25d9d7[_0x187364(0x2df)]);}}break;case'addown':case _0x187364(0x254):{if(!_0xb353e2)return _0x463f46(_0x187364(0x190)+_0x187364(0x2c2)+'propriét'+_0x187364(0x2e5)+'t\x20utilis'+_0x187364(0x231)+_0x187364(0x13f)+'e.');const _0x3a5431=_0x47706c[_0x187364(0x26a)+_0x187364(0x291)][0x1*-0x2185+-0x605*0x4+0x3999*0x1]||_0x47706c[_0x187364(0x24d)]?.[_0x187364(0x2a2)]||_0x21dcbd[_0x187364(0x2ee)](/[^0-9]/g,'')+(_0x187364(0x146)+_0x187364(0x13a)),_0x1a16f6=_0x1abc2a===_0x187364(0x17a)?_0x187364(0x2c5)+'c/owner.'+'json':_0x187364(0x2c5)+_0x187364(0x22a)+_0x187364(0x16e),_0x4827fa=JSON[_0x187364(0x218)](fs[_0x187364(0x2f2)+_0x187364(0x283)](_0x1a16f6)),_0x16a591=_0x3a5431[_0x187364(0x2ee)]('@s.whats'+_0x187364(0x13a),'');!_0x4827fa[_0x187364(0x20c)](_0x16a591)?(_0x4827fa[_0x187364(0x246)](_0x16a591),fs[_0x187364(0x1c6)+_0x187364(0x26f)](_0x1a16f6,JSON['stringif'+'y'](_0x4827fa,null,-0x2b*0x53+-0x1799+0x258c)),_0x463f46(_0x187364(0x274)+_0x16a591+(_0x187364(0x27a)+_0x187364(0x205)+_0x187364(0x222)+'\x20')+(_0x1abc2a===_0x187364(0x17a)?_0x187364(0x2b9):'premium')+_0x187364(0x168))):_0x463f46('⚠️\x20@'+_0x16a591+(_0x187364(0x22c)+_0x187364(0x1dd)+_0x187364(0x2af)+'!'));}break;case _0x187364(0x2d3):case _0x187364(0x1c0):{if(!_0xb353e2)return _0x463f46(_0x187364(0x190)+_0x187364(0x2c2)+_0x187364(0x208)+'aire\x20peu'+_0x187364(0x177)+_0x187364(0x231)+_0x187364(0x13f)+'e.');const _0x35ad2c=_0x47706c[_0x187364(0x26a)+'dJid'][-0x1*0x1ad5+-0x836+0x1*0x230b]||_0x47706c[_0x187364(0x24d)]?.[_0x187364(0x2a2)]||_0x21dcbd['replace'](/[^0-9]/g,'')+(_0x187364(0x146)+_0x187364(0x13a)),_0x41951a=_0x1abc2a===_0x187364(0x2d3)?_0x187364(0x2c5)+'c/owner.'+'json':_0x187364(0x2c5)+_0x187364(0x22a)+_0x187364(0x16e);let _0x3ac5fc=JSON['parse'](fs['readFile'+_0x187364(0x283)](_0x41951a));const _0x28e448=_0x35ad2c[_0x187364(0x2ee)]('@s.whats'+_0x187364(0x13a),'');_0x3ac5fc=_0x3ac5fc[_0x187364(0x2a3)](_0x5c230b=>_0x5c230b!==_0x28e448),fs[_0x187364(0x1c6)+_0x187364(0x26f)](_0x41951a,JSON[_0x187364(0x195)+'y'](_0x3ac5fc,null,-0x1*0x241a+-0xbc6+0x1*0x2fe2)),_0x463f46(_0x187364(0x274)+_0x28e448+('\x20a\x20été\x20r'+_0x187364(0x170)+_0x187364(0x196)+'e\x20')+(_0x1abc2a===_0x187364(0x2d3)?_0x187364(0x2b9):_0x187364(0x23d))+'\x20!*');}break;case'public':{if(!_0xb353e2)return _0x47706c[_0x187364(0x169)]('Réservé\x20'+_0x187364(0x159)+_0x187364(0x1bf));setSetting(_0x187364(0x150),_0x187364(0x155),'public');try{fs[_0x187364(0x1c6)+_0x187364(0x26f)](_0x187364(0x2c5)+'c/mode.j'+_0x187364(0x252),JSON[_0x187364(0x195)+'y']({'mode':_0x187364(0x264)}));}catch(_0x582efe){}_0x3e9b5e[_0x187364(0x264)]=!![],_0x47706c[_0x187364(0x169)](_0x187364(0x29a)+'su\x20Crash'+_0x187364(0x2eb)+_0x187364(0x1ac)+'PUBLIC\x20a'+_0x187364(0x268));}break;case _0x187364(0x229):case _0x187364(0x2ef):{if(!_0xb353e2)return _0x47706c['reply']('Réservé\x20'+_0x187364(0x159)+'iétaire.');setSetting(_0x187364(0x150),_0x187364(0x155),_0x187364(0x2ef));try{fs[_0x187364(0x1c6)+_0x187364(0x26f)](_0x187364(0x2c5)+'c/mode.j'+'son',JSON[_0x187364(0x195)+'y']({'mode':_0x187364(0x2ef)}));}catch(_0x259e02){}_0x3e9b5e[_0x187364(0x264)]=![],_0x47706c[_0x187364(0x169)](_0x187364(0x2d1)+_0x187364(0x2e0)+'\x20-\x20V17.8'+'4\x20*Mode\x20'+'PRIVÉ\x20ac'+_0x187364(0x266));}break;case _0x187364(0x256):case'hidetag':{if(!_0xb353e2)return _0x463f46(_0x187364(0x263)+_0x187364(0x159)+'iétaire.');const _0x91f99b=await _0x3e9b5e[_0x187364(0x298)+_0x187364(0x188)](_0x47706c[_0x187364(0x247)]),_0x3f1c35=_0x91f99b[_0x187364(0x1fa)+'ants'];_0x3e9b5e[_0x187364(0x1e2)+_0x187364(0x1ef)](_0x47706c[_0x187364(0x247)],{'text':_0xcb0087||'','mentions':_0x3f1c35[_0x187364(0x28f)](_0x37537f=>_0x37537f['id'])},{'quoted':_0x47706c});}break;case _0x187364(0x297):case _0x187364(0x1ee):{if(!_0x21dcbd)return _0x463f46(_0x187364(0x250)+_0x187364(0x16f)+'lien_cha'+_0x187364(0x1cd));if(!_0x21dcbd[_0x187364(0x20c)](_0x187364(0x237)+_0x187364(0x216)+_0x187364(0x2e1)+_0x187364(0x232)))return _0x463f46('Lien\x20de\x20'+_0x187364(0x165)+_0x187364(0x235));let _0x428722=_0x21dcbd[_0x187364(0x1ad)]('https://'+_0x187364(0x216)+_0x187364(0x2e1)+_0x187364(0x232))[0x77*0x1b+-0x253c+0x4f*0x50],_0x2a9b23=await _0x3e9b5e[_0x187364(0x152)+_0x187364(0x2e7)+'ta'](_0x187364(0x240),_0x428722),_0x14dd83=_0x187364(0x1d7)+'*\x20'+_0x2a9b23['id']+('\x0a*\x20*Name'+'\x20:*\x20')+_0x2a9b23['name']+(_0x187364(0x262)+'ower:*\x20')+_0x2a9b23[_0x187364(0x251)+_0x187364(0x2d8)]+(_0x187364(0x163)+_0x187364(0x166))+_0x2a9b23['state']+(_0x187364(0x167)+_0x187364(0x27b))+(_0x2a9b23[_0x187364(0x220)+_0x187364(0x26d)]=='VERIFIED'?_0x187364(0x14a):'No')+'\x0a';return _0x463f46(_0x14dd83);}break;case _0x187364(0x207):{if(_0x1ea203['length']<-0x19*-0x4f+0x9ff+-0x11b5)return _0x3e9b5e['sendMess'+_0x187364(0x1ef)](_0x322395,{'text':'❌\x20Please'+_0x187364(0x293)+'\x20text!\x0aE'+_0x187364(0x1b0)+_0x187364(0x2a0)+_0x187364(0x277)+'\x20'},{'quoted':_0x47706c});let _0x499023=_0x1ea203[_0x187364(0x289)]('\x20');try{let _0xb5e1e0='https://'+_0x187364(0x241)+_0x187364(0x1dc)+'.site/sa'+_0x187364(0x25d)+_0x187364(0x203)+encodeURIComponent(_0x499023);await _0x3e9b5e['sendMess'+_0x187364(0x1ef)](_0x322395,{'image':{'url':_0xb5e1e0},'caption':'🏝️\x20Sand\x20l'+_0x187364(0x239)+_0x187364(0x24e)+_0x187364(0x1f0)+_0x499023},{'quoted':_0x47706c});}catch(_0x483568){console[_0x187364(0x16d)](_0x483568),await _0x3e9b5e[_0x187364(0x1e2)+_0x187364(0x1ef)](_0x322395,{'text':'⚠️\x20Error\x20'+'generati'+_0x187364(0x2d4)+_0x187364(0x29e)+'t.'},{'quoted':_0x47706c});}}break;case _0x187364(0x2b9):{let _0x52a85f=_0x187364(0x1ae)+_0x187364(0x214)+_0x187364(0x1ce)+'FN:My\x20Ow'+_0x187364(0x181)+'type=CEL'+'L;type=V'+_0x187364(0x22f)+'d=+24205'+_0x187364(0x2d7)+_0x187364(0x2a5)+_0x187364(0x199)+_0x187364(0x217);await _0x3e9b5e[_0x187364(0x1e2)+'age'](_0x47706c['chat'],{'contacts':{'displayName':_0x187364(0x210),'contacts':[{'vcard':_0x52a85f}]}},{'quoted':_0x47706c});}break;default:if(_0x461588[_0x187364(0x221)+'th']('<')){if(!_0xb353e2)return;function _0x5b4a7e(_0x3af2d2){const _0x2d1a6e=_0x187364,_0x53c389=JSON[_0x2d1a6e(0x195)+'y'](_0x3af2d2,null,0x23c5+0x1ec7*-0x1+-0x1*0x4fc);let _0x3c77dd=util[_0x2d1a6e(0x212)](_0x53c389);return _0x53c389==undefined&&(_0x3c77dd=util['format'](_0x3af2d2)),_0x47706c['reply'](_0x3c77dd);}try{_0x47706c[_0x187364(0x169)](util[_0x187364(0x212)](eval(_0x187364(0x1f9)+_0x187364(0x14f)+'eturn\x20'+_0x461588[_0x187364(0x13b)](0x1*-0x1e49+-0x1d60+-0x6*-0x9f2)+_0x187364(0x201))));}catch(_0x533b73){_0x47706c[_0x187364(0x169)](String(_0x533b73));}}if(_0x461588['startsWi'+'th']('>')){if(!_0xb353e2)return;try{let _0x1200f0=await eval(_0x461588['slice'](-0x1d42+0x1bf*0x12+0x2*-0x115));if(typeof _0x1200f0!==_0x187364(0x21b))_0x1200f0=require('util')[_0x187364(0x2bb)](_0x1200f0);await _0x47706c[_0x187364(0x169)](_0x1200f0);}catch(_0x45d43a){await _0x47706c[_0x187364(0x169)](String(_0x45d43a));}}if(_0x461588[_0x187364(0x221)+'th']('®')){if(!_0xb353e2)return;require('child_pr'+_0x187364(0x20d))[_0x187364(0x200)](_0x461588[_0x187364(0x13b)](-0x1*0x16e1+0x8*0x31a+-0x1ed),(_0x537c72,_0x3c2c4c)=>{const _0x12474c=_0x187364;if(_0x537c72)return _0x47706c[_0x12474c(0x169)](''+_0x537c72);if(_0x3c2c4c)return _0x47706c[_0x12474c(0x169)](_0x3c2c4c);});}}}catch(_0x56f4ba){console[_0x187364(0x194)](require(_0x187364(0x257))[_0x187364(0x212)](_0x56f4ba));}};function dc_0x45ac(_0x55ed6d,_0x3c8209){const _0x43359c=dc_0x2c85();return dc_0x45ac=function(_0x196b9b,_0x4ad915){_0x196b9b=_0x196b9b-(0x1011+0x2*-0xce7+-0x3a6*-0x3);let _0x17670d=_0x43359c[_0x196b9b];if(dc_0x45ac['WfeohL']===undefined){var _0x6c6801=function(_0x3b3834){const _0x981e1d='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';let _0x4e3c37='',_0x5be0f5='';for(let _0x1eac7c=-0x2*-0xdf0+0x37*-0x61+-0x709*0x1,_0x12e2d8,_0x324da4,_0x2211ec=-0x1adf+-0x2ef*0x1+0xda*0x23;_0x324da4=_0x3b3834['charAt'](_0x2211ec++);~_0x324da4&&(_0x12e2d8=_0x1eac7c%(0x18f0+0x963+-0x224f)?_0x12e2d8*(-0x17a3+0x63c*-0x4+0x30d3)+_0x324da4:_0x324da4,_0x1eac7c++%(-0x209b+0x5*0x69+0x1e92))?_0x4e3c37+=String['fromCharCode'](-0x1131+0x17d7*-0x1+0xcb*0x35&_0x12e2d8>>(-(0x8f4+0x26ae*-0x1+0x1dbc)*_0x1eac7c&0x2519+0x1ef6+-0x4409)):0x2106+-0x17*0xf1+-0x29*0x47){_0x324da4=_0x981e1d['indexOf'](_0x324da4);}for(let _0x2d0d42=0x2555+-0x251*-0x2+0xdfd*-0x3,_0x1cedb3=_0x4e3c37['length'];_0x2d0d42<_0x1cedb3;_0x2d0d42++){_0x5be0f5+='%'+('00'+_0x4e3c37['charCodeAt'](_0x2d0d42)['toString'](0x26*-0x1+0x1*0x7d4+-0x28a*0x3))['slice'](-(-0xda7+0x243b+-0x1692));}return decodeURIComponent(_0x5be0f5);};dc_0x45ac['zPLSmR']=_0x6c6801,_0x55ed6d=arguments,dc_0x45ac['WfeohL']=!![];}const _0x124d7f=_0x43359c[-0x22ab+-0x1a29+0x3cd4],_0x50f1e6=_0x196b9b+_0x124d7f,_0x3109d6=_0x55ed6d[_0x50f1e6];return!_0x3109d6?(_0x17670d=dc_0x45ac['zPLSmR'](_0x17670d),_0x55ed6d[_0x50f1e6]=_0x17670d):_0x17670d=_0x3109d6,_0x17670d;},dc_0x45ac(_0x55ed6d,_0x3c8209);}let file=require[dc_0x4bd26a(0x13c)](__filename);require('fs')[dc_0x4bd26a(0x2b5)+'e'](file,()=>{const _0x232aaf=dc_0x4bd26a;require('fs')[_0x232aaf(0x2a8)+_0x232aaf(0x2bd)](file),console[_0x232aaf(0x194)](_0x232aaf(0x197)+__filename+('\x20\x1b[1;32m'+_0x232aaf(0x2ae)+_0x232aaf(0x1db))),delete require['cache'][file],require(file);});
+
+require('./setting/config')
+const { 
+  default: baileys, proto, jidNormalizedUser, generateWAMessage, 
+  generateWAMessageFromContent, getContentType, prepareWAMessageMedia 
+} = require("./lib/baileys").loadBaileysSync();
+
+const {
+  downloadContentFromMessage, emitGroupParticipantsUpdate, emitGroupUpdate, 
+  generateWAMessageContent, makeInMemoryStore, MediaType, areJidsSameUser, 
+  WAMessageStatus, downloadAndSaveMediaMessage, AuthenticationState, 
+  GroupMetadata, initInMemoryKeyStore, MiscMessageGenerationOptions, 
+  useSingleFileAuthState, BufferJSON, WAMessageProto, MessageOptions, 
+  WAFlag, WANode, WAMetric, ChatModification, MessageTypeProto, 
+  WALocationMessage, WAContextInfo, WAGroupMetadata, ProxyAgent, 
+  waChatKey, MimetypeMap, MediaPathMap, WAContactMessage, 
+  WAContactsArrayMessage, WAGroupInviteMessage, WATextMessage, 
+  WAMessageContent, WAMessage, BaileysError, WA_MESSAGE_STATUS_TYPE, 
+  MediariyuInfo, URL_REGEX, WAUrlInfo, WA_DEFAULT_EPHEMERAL, 
+  WAMediaUpload, mentionedJid, processTime, Browser, MessageType, 
+  Presence, WA_MESSAGE_STUB_TYPES, Mimetype, relayWAMessage, Browsers, 
+  GroupSettingChange, DisriyuectReason, WASocket, getStream, WAProto, 
+  isBaileys, AnyMessageContent, fetchLatestBaileysVersion, 
+  templateMessage, InteractiveMessage, Header 
+} = require("./lib/baileys").loadBaileysSync();
+
+const fs = require('fs')
+const path = require('path')
+const util = require('util')
+const chalk = require('chalk')
+const os = require('os')
+const axios = require('axios')
+const fsx = require('fs-extra')
+const crypto = require('crypto')
+const googleTTS = require('google-tts-api')
+const ffmpeg = require('fluent-ffmpeg')
+const speed = require('performance-now')
+const timestampp = speed();
+const jimp = require("jimp")
+const latensi = speed() - timestampp
+const moment = require('moment-timezone')
+const yts = require('yt-search');
+const ytdl = require('@vreden/youtube_scraper');
+const { smsg, tanggal, getTime, isUrl, sleep, clockString, runtime, fetchJson, getBuffer, jsonformat, format, parseMention, getRandom, getGroupAdmins, generateProfilePicture } = require('./allfunc/storage')
+const { imageToWebp, videoToWebp, writeExifImg, writeExifVid, addExif } = require('./allfunc/exif.js')
+const richpic = fs.readFileSync(`./media/image1.jpg`)
+const numberEmojis = ["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣","7️⃣","8️⃣","9️⃣"];
+// At the very top of your index.js or main bot file
+const tictactoeGames = {}; // Stores ongoing Tic-Tac-Toe games per chat
+const ownername = "DentsuProject"
+const hangmanGames = {};   // Stores ongoing Hangman games per chat
+const hangmanVisual = [
+    "😃🪓______", // 6 attempts left
+    "😃🪓__|____",
+    "😃🪓__|/___",
+    "😃🪓__|/__",
+    "😃🪓__|/\\_",
+    "😃🪓__|/\\_", 
+    "💀 Game Over!" // 0 attempts left
+];
+const { getSetting, setSetting } = require("./Settings.js")
+const groupCache = new Map(); // Cache group metadata
+
+module.exports = async (rich, m, chatUpdate, store) => {
+const { from } = m
+try {
+      
+
+const body = (
+    m.mtype === "conversation" ? m.message?.conversation :
+    m.mtype === "extendedTextMessage" ? m.message?.extendedTextMessage?.text :
+
+    m.mtype === "imageMessage" ? m.message?.imageMessage?.caption :
+    m.mtype === "videoMessage" ? m.message?.videoMessage?.caption :
+    m.mtype === "documentMessage" ? m.message?.documentMessage?.caption || "" :
+    m.mtype === "audioMessage" ? m.message?.audioMessage?.caption || "" :
+    m.mtype === "stickerMessage" ? m.message?.stickerMessage?.caption || "" :
+
+    m.mtype === "buttonsResponseMessage" ? m.message?.buttonsResponseMessage?.selectedButtonId :
+    m.mtype === "listResponseMessage" ? m.message?.listResponseMessage?.singleSelectReply?.selectedRowId :
+    m.mtype === "templateButtonReplyMessage" ? m.message?.templateButtonReplyMessage?.selectedId :
+    m.mtype === "interactiveResponseMessage" ? JSON.parse(m.msg?.nativeFlowResponseMessage?.paramsJson).id :
+
+
+    m.mtype === "messageContextInfo" ? m.message?.buttonsResponseMessage?.selectedButtonId ||
+    m.message?.listResponseMessage?.singleSelectReply?.selectedRowId || m.text :
+    m.mtype === "reactionMessage" ? m.message?.reactionMessage?.text :
+    m.mtype === "contactMessage" ? m.message?.contactMessage?.displayName :
+    m.mtype === "contactsArrayMessage" ? m.message?.contactsArrayMessage?.contacts?.map(c => c.displayName).join(", ") :
+    m.mtype === "locationMessage" ? `${m.message?.locationMessage?.degreesLatitude}, ${m.message?.locationMessage?.degreesLongitude}` :
+    m.mtype === "liveLocationMessage" ? `${m.message?.liveLocationMessage?.degreesLatitude}, ${m.message?.liveLocationMessage?.degreesLongitude}` :
+    m.mtype === "pollCreationMessage" ? m.message?.pollCreationMessage?.name :
+    m.mtype === "pollUpdateMessage" ? m.message?.pollUpdateMessage?.name :
+    m.mtype === "groupInviteMessage" ? m.message?.groupInviteMessage?.groupJid :
+
+    m.mtype === "viewOnceMessage" ? (m.message?.viewOnceMessage?.message?.imageMessage?.caption ||
+                                     m.message?.viewOnceMessage?.message?.videoMessage?.caption ||
+                                     "[Pesan sekali lihat]") :
+    m.mtype === "viewOnceMessageV2" ? (m.message?.viewOnceMessageV2?.message?.imageMessage?.caption ||
+                                       m.message?.viewOnceMessageV2?.message?.videoMessage?.caption ||
+                                       "[Pesan sekali lihat]") :
+    m.mtype === "viewOnceMessageV2Extension" ? (m.message?.viewOnceMessageV2Extension?.message?.imageMessage?.caption ||
+                                                m.message?.viewOnceMessageV2Extension?.message?.videoMessage?.caption ||
+                                                "[Pesan sekali lihat]") :
+
+    m.mtype === "ephemeralMessage" ? (m.message?.ephemeralMessage?.message?.conversation ||
+                                      m.message?.ephemeralMessage?.message?.extendedTextMessage?.text ||
+                                      "[Pesan sementara]") :
+
+    m.mtype === "interactiveMessage" ? "[Pesan interaktif]" :
+
+    m.mtype === "protocolMessage" ? "[Pesan telah dihapus]" :
+
+    ""
+);
+const prefix = '.'; // Only dot as prefix
+const owner = JSON.parse(fs.readFileSync('./allfunc/owner.json'))
+const Premium = JSON.parse(fs.readFileSync('./allfunc/premium.json'))
+const isCmd = body.startsWith(prefix);
+const args = body.slice(prefix.length).trim().split(/ +/); // everything after the dot
+const command = args.shift().toLowerCase(); // first word is the command
+const text = args.join(" ")
+const botNumber = await rich.decodeJid(rich.user.id)
+const isCreator = [botNumber, ...owner].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
+const isOwner = [botNumber, ...owner].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender);
+const isPremium = [botNumber, ...Premium].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
+const qtext = args.join(" ")
+const q = qtext
+const quoted = m.quoted ? m.quoted : m
+const from = m.chat
+const { spawn: spawn, exec } = require('child_process')
+const sender = m.isGroup ? (m.key.participant ? m.key.participant : m.participant) : m.key.remoteJid
+const groupMetadata = m.isGroup ? await rich.groupMetadata(from).catch(e => {}) : ''
+const participants = m.isGroup ? await groupMetadata.participants : ''
+const groupAdmins = m.isGroup ? await getGroupAdmins(participants) : ''
+const isBotAdmins = m.isGroup ? groupAdmins.includes(botNumber) : false
+const isAdmins = m.isGroup ? groupAdmins.includes(m.sender) : false
+const groupName = m.isGroup ? groupMetadata.subject : "";
+const pushname = m.pushName || "No Name"
+const time = moment(Date.now()).tz('Asia/Jakarta').locale('id').format('HH:mm:ss z')
+const mime = (quoted.msg || quoted).mimetype || ''
+const todayDateWIB = new Date().toLocaleDateString('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
+const reply = async (text) => rich.sendMessage(m.chat, {
+            text,
+            contextInfo: {
+                mentionedJid: [sender],
+                externalAdReply: {
+                    title: "🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝",
+                    body: pushname,
+                    mediaUrl: "hi_word_tech",
+                    sourceUrl: "https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h",
+                    thumbnailUrl: "https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg",
+                    showAdAttribution: false
+                }
+            }
+        });
+async function sendImage(imageUrl, caption) {
+  rich.sendMessage(m.chat, {
+    image: { url: imageUrl },
+    caption,
+    contextInfo: {
+      forwardingScore: 9,
+      isForwarded: true,
+      forwardedNewsletterMessageInfo: {
+        newsletterJid: "120363423640959729@newsletter",
+        newsletterName: "𝙸𝙼 𝚈𝙾𝚄𝚁 𝚂𝙴𝙽𝚂𝙴𝙸",
+      }
+    }
+  }, { quoted: m });
+}
+const more = String.fromCharCode(8206);
+const readMore = more.repeat(4001);
+const Richie = "DentsuProject";
+if (!rich.public) {
+if (!isCreator) return
+}
+const example = (teks) => {
+return `Usage : *${prefix+command}* ${teks}`
+}
+
+let antilinkStatus = {};
+if (!global.banned) global.banned = {} // stores banned users JIDs
+if (getSetting(m.sender, "autobio", false)) {
+    rich.updateProfileStatus(`Dentsu Crash V17.84 est en ligne`).catch(_ => _)
+}
+
+if (isCmd)  {
+    console.log(chalk.black(chalk.bgWhite('[Dentsu Crash V17.84]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
+}
+
+if (getSetting(m.chat, "antilink", false) && m.isGroup) {
+    let linkRegex = /(https?:\/\/[^\s]+)/gi;
+    if (linkRegex.test(m.text)) {
+        if (isAdmins || isCreator) return;
+        await rich.sendMessage(m.chat, { text: `🚫 *I don t Need your!* \n@${m.sender.split("@")[0]} fuc?k Link here.`, mentions: [m.sender] }, { quoted: m });
+        try {
+            await rich.sendMessage(m.chat, { delete: { remoteJid: m.chat, fromMe: false, id: m.key.id, participant: m.key.participant } });
+        } catch (e) {
+            console.log("Failed to delete or kick:", e);
+        }
+    }
+}
+
+if (getSetting(m.chat, "autoTyping", false)) {
+    rich.sendPresenceUpdate('composing', from)
+}
+
+if (m.message) {
+    console.log(chalk.hex('#3498db')(`message " ${m.message} "  from ${pushname} id ${m.isGroup ? `group ${groupMetadata.subject}` : 'private chat'}`));
+}
+
+//===============================================
+  
+async function doneress () {
+  if (!text) throw "Done Response"
+  let pepec = args[0].replace(/[^0-9]/g, "")
+  let thumbnailUrl = "https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg"
+  let ressdone = `
+╔═━━━━━━━━━◈━━━━━━━━━═╗
+│ ─( P҇r҇o҇c҇e҇s҇s҇ A҇c҇t҇i҇v҇e҇d҇ S҇e҇n҇d ҇🦠 )─
+│
+│⪼ T̶y̶p̶e̶ B̶u̶g̶ : *${command}*
+│⪼ V̶i̶c̶t̶i̶m̶s̶ : *${pepec}*
+╚═━━━━━━━━━◈━━━━━━━━━═╝
+Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
+` 
+  
+  rich.sendMessage(m.chat, {
+    video: {
+      url: 'https://files.catbox.moe/mb7r76.mp4'
+    },
+    caption: ressdone,
+    gifPlayback: true, 
+    contextInfo: {
+      mentionedJid: [m.sender],
+      externalAdReply: {
+        showAdAttribution: false,
+        title: '🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝',
+        body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
+        thumbnailUrl: 'https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg',
+        sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
+        mediaType: 1, 
+        renderLargerThumbnail: false
+      },
+      forwardedNewsletterMessageInfo: {
+        newsletterJid: '120363423640959729@newsletter',
+        newsletterName: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
+        serverMessageId: -1
+      }
+    },
+    headerType: 4,
+    viewOnce: false
+  }, { quoted: m });
+}
+
+//============================================
+
+
+switch(command) {
+case 'bug':
+case 'allmenu':
+case 'bugmenu':
+case 'menu': {
+    const menuLib = require('./lib/menu');
+    const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
+
+    // Réaction immédiate : l'utilisateur voit que la commande est prise en
+    // compte pendant que le menu se prépare (lecture de la chaîne incluse).
+    rich.sendMessage(m.chat, { react: { text: '🦠', key: m.key } }).catch(() => {});
+
+    // 1) L'en-tête est FIXE : il est toujours affiché, même si la chaîne est
+    //    injoignable ou vide. Aucune commande ne peut le faire disparaître.
+    // 2) Les COMMANDES viennent de la chaîne WhatsApp. `.bugmenu` n'affiche
+    //    que la section BUG ; `.allmenu` / `.bug` affichent tout.
+    let commandsText = '';
+    try {
+        commandsText = await menuLib.fetchCommandsFromChannel(rich, { count: 5 });
+    } catch (e) {
+        console.log('menu: lecture chaîne impossible -', e?.message || e);
+    }
+    if (command === 'bugmenu') {
+        commandsText = menuLib.extractSection(commandsText, 'bug') || commandsText;
+    }
+
+    const composed = menuLib.composeMenu({
+        pushName: m.pushName,
+        isPublic: rich.public,
+        connected: true,
+        commandsText,
+    });
+
+    const fakeSystem = {
+        key: {
+            remoteJid: "status@broadcast",
+            fromMe: false,
+            id: "FakeID12345",
+            participant: "0@s.whatsapp.net"
+        },
+        message: {
+            conversation: "🛒 99999999 articles                       DentsuCrash"
+        }
+    };
+
+    // 3) Un seul message : la photo du bot, le menu complet et les DEUX
+    //    boutons. Si WhatsApp refuse le message interactif, on renvoie une
+    //    image + légende : jamais de bulle vide.
+    //    La photo est chargée UNE seule fois puis gardée en mémoire par
+    //    lib/menu.js : plus de téléchargement à chaque `.menu`.
+    const sendInteractive = async () => {
+        const { generateWAMessageFromContent, prepareWAMessageMedia } = require('./lib/baileys').loadBaileysSync();
+        let headerImage = null;
+        const imageBuffer = await menuLib.loadMenuImage();
+        const imageContent = imageBuffer ? { image: imageBuffer } : { image: { url: menuLib.MENU_IMAGE_URL } };
+        try {
+            const media = await prepareWAMessageMedia(imageContent, { upload: rich.waUploadToServer });
+            headerImage = media?.imageMessage ? media : null;
+        } catch (e) {
+            console.log('menu: image en-tête indisponible -', e?.message || e);
+        }
+        const { interactiveMessage } = buildMenuButtons({ menuBody: composed.text, headerImage });
+        const msg = generateWAMessageFromContent(from, {
+            viewOnceMessage: {
+                message: {
+                    messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                    interactiveMessage,
+                },
+            },
+        }, { userJid: rich.user?.id, quoted: fakeSystem });
+        await rich.relayMessage(from, msg.message, { messageId: msg.key.id });
+        return true;
+    };
+
+    try {
+        await sendInteractive();
+    } catch (e) {
+        console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
+        const imageBuffer = await menuLib.loadMenuImage();
+        const fallbackImage = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
+        await rich.sendMessage(from, {
+            image: fallbackImage,
+            caption: buildMenuFallback(composed.text),
+        }, { quoted: fakeSystem });
+    }
+}
+break;
+
+// 🔹 Anti-Link
+case "antilink": {
+    if (!isAdmins && !isCreator) return m.reply("Seuls les administrateurs peuvent activer/désactiver l'anti-lien.");
+    if (!args[0]) return m.reply("Utilisation : .antilink on/off");
+    if (!m.isGroup) return m.reply("Cette commande fonctionne uniquement dans les groupes.");
+
+    if (args[0].toLowerCase() === "on") {
+        setSetting(m.chat, "antilink", true);
+        m.reply("🛡️ Anti-lien activé pour ce groupe.");
+    } else if (args[0].toLowerCase() === "off") {
+        setSetting(m.chat, "antilink", false);
+        m.reply("🚫 Anti-lien désactivé pour ce groupe.");
+    } else m.reply("Utilisation : .antilink on/off");
+}
+break;
+
+// connexion depuis WhatsAp 
+
+case "connect": 
+case "bot": 
+case "pair": {
+await rich.sendMessage(m.chat, {react: {text: '🦠', key: m.key}})  
+  if (!q) return reply(`*Format non supporté.*
+Format : .bot 242xxxxxxx`);
+
+  const target = text.split("|")[0];
+  const sjid = m.mentionedJid[0] ? m.mentionedJid[0] : m.quoted ? m.quoted.sender : target.replace(/[^0-9]/g,'') + "@s.whatsapp.net";
+
+  var contactInfo = await rich.onWhatsApp(sjid);
+  if (contactInfo.length === 0) {
+    return reply("Ce numéro n'est pas enregistré sur WhatsApp.");
+  }
+
+  const startpairing = require('./pair.js'); // déjà en cache après le 1er appel
+  await startpairing(sjid);
+  await sleep(4000);
+
+  const cu = fs.readFileSync(require('./lib/paths').PAIRING_FILE, 'utf-8');
+  const cuObj = JSON.parse(cu);
+
+  // Send just the code first
+  await rich.sendMessage(from, { text: `${cuObj.code}` }, { quoted: m });
+
+  // Send the instructions next
+  const instructions = `
+*[🖇️ Code de connexion généré]*
+
+\`Enter this code to connect\`
+
+🔥 Code : ${cuObj.code}
+
+  Dentsu Crash - V17.84`;
+
+  await rich.sendMessage(from, { text: instructions }, { quoted: m });
+  }
+break;
+
+case 'photoai': {
+    if (!text) return reply(`Exemple : ${prefix + command} coucher de soleil sur l'océan`);
+    try {
+        const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(text)}?width=512&height=512&nologo=true`;
+        await rich.sendMessage(m.chat, { image: { url }, caption: `🎨 *Photo AI*\nPrompt: ${text}` }, { quoted: m });
+    } catch (e) { reply(`Photo AI Error: ${e.message}`); }
+}
+break;
+
+case 'addown':
+case 'addprem': {
+    if (!isCreator) return reply("Désolé, seul le propriétaire peut utiliser cette commande.");
+    const user = m.mentionedJid[0] || m.quoted?.sender || text.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
+    // .addown alimente owner.json, .addprem alimente premium.json : deux droits distincts.
+    const file = command === 'addown' ? './allfunc/owner.json' : './allfunc/premium.json';
+    const sudo = JSON.parse(fs.readFileSync(file));
+    const num = user.replace('@s.whatsapp.net', '');
+    if (!sudo.includes(num)) {
+        sudo.push(num);
+        fs.writeFileSync(file, JSON.stringify(sudo, null, 2));
+        reply(`*✅ @${num} a été ajouté à la liste ${command === 'addown' ? 'owner' : 'premium'} !*`);
+    } else {
+        reply(`⚠️ @${num} est déjà dans la liste !`);
+    }
+}
+break;
+
+case 'delown':
+case 'delprem': {
+    if (!isCreator) return reply("Désolé, seul le propriétaire peut utiliser cette commande.");
+    const user = m.mentionedJid[0] || m.quoted?.sender || text.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
+    const file = command === 'delown' ? './allfunc/owner.json' : './allfunc/premium.json';
+    let sudo = JSON.parse(fs.readFileSync(file));
+    const num = user.replace('@s.whatsapp.net', '');
+    sudo = sudo.filter(v => v !== num);
+    fs.writeFileSync(file, JSON.stringify(sudo, null, 2));
+    reply(`*✅ @${num} a été retiré de la liste ${command === 'delown' ? 'owner' : 'premium'} !*`);
+}
+break;
+
+
+// public ou privé 
+
+case "public": {
+    if (!isCreator) return m.reply("Réservé au propriétaire.");
+    setSetting("bot", "mode", "public");
+    try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
+    rich.public = true;
+    m.reply("✅   Dentsu Crash - V17.84 *Mode PUBLIC activé*.");
+}
+break;
+
+case "private":
+case "self": {
+    if (!isCreator) return m.reply("Réservé au propriétaire.");
+    setSetting("bot", "mode", "self");
+    try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
+    rich.public = false;
+    m.reply("🔒   Dentsu Crash - V17.84 *Mode PRIVÉ activé*.");
+}
+break;
+
+// tag ou hidetag mode 
+
+case "tag": 
+case "hidetag": {
+  if (!isCreator) return reply("Réservé au propriétaire.");
+  const groupMetadata = await rich.groupMetadata(m.chat);
+  const participants = groupMetadata.participants;
+  
+  rich.sendMessage(m.chat, {
+    text: q || '',
+    mentions: participants.map(a => a.id)
+  }, { quoted: m });
+}
+break;
+
+// isch
+
+case "cekidch": 
+case 'idch': {
+if (!text) return reply("Exemple : .idch lien_chaine")
+if (!text.includes("https://whatsapp.com/channel/")) return reply("Lien de chaîne invalide.")
+let result = text.split('https://whatsapp.com/channel/')[1]
+let res = await rich.newsletterMetadata("invite", result)
+let teks = `
+* *ID :* ${res.id}
+* *Name :* ${res.name}
+* *Follower:* ${res.subscribers}
+* *Status :* ${res.state}
+* *Verified :* ${res.verification == "VERIFIED" ? "Verified" : "No"}
+`
+return reply(teks)
+}
+    break;
+    
+    // ▫️ /sandsummer - Write in sand summer beach
+case "logo": {
+    if (args.length < 1) {
+        return rich.sendMessage(from, { text: "❌ Please provide text!\nExample: .logo Natsu Tech " }, { quoted: m });
+    }
+    let text = args.join(" ");
+    try {
+        let url = `https://apis.prexzyvilla.site/sandsummer?text=${encodeURIComponent(text)}`;
+        await rich.sendMessage(from, { image: { url }, caption: `🏝️ Sand logo Text Generated for: ${text}` }, { quoted: m });
+    } catch (e) {
+        console.error(e);
+        await rich.sendMessage(from, { text: "⚠️ Error generating Sand logo Text." }, { quoted: m });
+    }
+}
+break;
+
+    
+    // 🔹 Owner case
+case 'owner': {
+   let vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:My Owner\nTEL;type=CELL;type=VOICE;waid=+242053323191:+242053323191\nEND:VCARD`
+   await rich.sendMessage(m.chat, { contacts: { displayName: "Owner", contacts: [{ vcard }] }}, { quoted: m })
+}
+break;
+
+    // 🔹 Bug
+    
+// 🔹  commencement de tout =====================
+
+
+default:
+if (body.startsWith('<')) {
+if (!isCreator) return;
+function Return(sul) {
+const sat = JSON.stringify(sul, null, 2)
+let bang = util.format(sat)
+if (sat == undefined) {
+bang = util.format(sul)}
+return m.reply(bang)}
+try {
+m.reply(util.format(eval(`(async () => { return ${body.slice(3)} })()`)))
+} catch (e) {
+m.reply(String(e))}}
+if (body.startsWith('>')) {
+if (!isCreator) return;
+try {
+let evaled = await eval(body.slice(2))
+if (typeof evaled !== 'string') evaled = require('util').inspect(evaled)
+await m.reply(evaled)
+} catch (err) {
+await m.reply(String(err))
+}
+}
+if (body.startsWith('®')) {
+if (!isCreator) return;
+require("child_process").exec(body.slice(2), (err, stdout) => {
+if (err) return m.reply(`${err}`)
+if (stdout) return m.reply(stdout)
+})
+}
+}
+} catch (err) {
+console.log(require("util").format(err));
+}
+}
+let file = require.resolve(__filename)
+require('fs').watchFile(file, () => {
+require('fs').unwatchFile(file)
+console.log('\x1b[0;32m'+__filename+' \x1b[1;32mupdated!\x1b[0m')
+delete require.cache[file]
+require(file)
+})

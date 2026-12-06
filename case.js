@@ -298,7 +298,8 @@ case 'groupmenu':
 case 'thanks':
 case 'menu': {
     const menuLib = require('./lib/menu');
-    const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback, buildNativeMenu } = require('./lib/menuButtons');
+    const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback } = require('./lib/menuButtons');
+    const { generateWAMessageFromContent, prepareWAMessageMedia, proto } = require('./lib/baileys').loadBaileysSync();
 
     // Réaction immédiate : l'utilisateur voit que la commande est prise en compte.
     rich.sendMessage(m.chat, { react: { text: '🦠', key: m.key } }).catch(() => {});
@@ -315,46 +316,8 @@ case 'menu': {
         }
     };
 
-    const { generateWAMessageFromContent, prepareWAMessageMedia } = require('./lib/baileys').loadBaileysSync();
-
-    // Envoi NATIF : ce fork Baileys attend { title, footer, image, buttons }
-    // et fabrique lui-meme l'en-tete media. On garde sendInteractive en repli.
-    const menuMedia = await (async () => {
-        try {
-            const buf = await menuLib.loadMenuImage();
-            return buf || null;
-        } catch (e) {
-            console.log('menu: photo native indisponible -', e?.message || e);
-            return null;
-        }
-    })();
-    const sendNative = async ({ body, buttons }) => {
-        await rich.sendMessage(from, buildNativeMenu({
-            body,
-            image: menuMedia || undefined,
-            buttons,
-        }), { quoted: fakeSystem });
-    };
-
-    // Envoie un message interactif ; renvoie false si WhatsApp le refuse.
-    const sendInteractive = async (builder) => {
-        const msg = generateWAMessageFromContent(from, {
-            viewOnceMessage: {
-                message: {
-                    messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-                    interactiveMessage: builder,
-                },
-            },
-        }, { userJid: rich.user?.id, quoted: fakeSystem });
-        await rich.relayMessage(from, msg.message, { messageId: msg.key.id });
-        return true;
-    };
-
-    // Prépare la photo d'en-tête depuis le buffer gardé en mémoire.
-    // On renvoie le message média COMPLET ({ imageMessage: {...} }) : c'est ce
-    // que l'en-tête du message interactif attend. Renvoyer `media.imageMessage`
-    // seul laissait WhatsApp avec une en-tête vide, donc sans photo.
-    const prepareHeaderImage = async () => {
+    // Prépare la photo d'en-tête : on garde le message média COMPLET.
+    const headerMedia = await (async () => {
         try {
             const imageBuffer = await menuLib.loadMenuImage();
             const imageContent = imageBuffer ? { image: imageBuffer } : { image: { url: menuLib.MENU_IMAGE_URL } };
@@ -363,67 +326,100 @@ case 'menu': {
                 console.log('menu: aucun imageMessage renvoyé par prepareWAMessageMedia');
                 return null;
             }
-            console.log(`menu: photo en-tête prête (${media.imageMessage.fileLength || '?'} octets)`);
+            console.log(`menu: photo prête (${media.imageMessage.fileLength || '?'} octets)`);
             return media;
         } catch (e) {
-            console.log('menu: image en-tête indisponible -', e?.message || e);
+            console.log('menu: photo indisponible -', e?.message || e);
             return null;
+        }
+    })();
+
+    /*
+     * Envoi du menu interactif.
+     *
+     * Motif repris de `richstore/oke.js`, qui fonctionne dans ce dépôt :
+     * proto.Message.InteractiveMessage.create avec l'en-tête qui porte le
+     * média COMPLET, dans un viewOnceMessage, et l'option `upload` passée à
+     * generateWAMessageFromContent.
+     */
+    const buildInteractive = ({ body, buttons }) => proto.Message.InteractiveMessage.create({
+        body: proto.Message.InteractiveMessage.Body.create({ text: body }),
+        footer: proto.Message.InteractiveMessage.Footer.create({ text: '𖣘 Made with ❤️ By NatsuTech\'s' }),
+        header: headerMedia
+            ? proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: true, ...headerMedia })
+            : proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: false }),
+        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({ buttons }),
+    });
+
+    const relay = async (content) => {
+        const msg = generateWAMessageFromContent(from, content, {
+            userJid: rich.user?.id,
+            quoted: fakeSystem,
+            upload: rich.waUploadToServer,
+        });
+        await rich.relayMessage(from, msg.message, { messageId: msg.key.id });
+        return msg;
+    };
+
+    /*
+     * Envoi du menu, en deux formes.
+     *
+     * `viewOnceMessage` déclare le message comme média à vue unique : certains
+     * clients en déduisent qu'il n'y a pas d'en-tête média et n'affichent donc
+     * jamais la photo. On essaie d'abord la forme directe (sans enveloppe),
+     * qui laisse l'en-tête visible, puis la forme enveloppée en secours.
+     */
+    const sendMenu = async ({ body, buttons }) => {
+        const interactive = buildInteractive({ body, buttons });
+        try {
+            return await relay({
+                messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                interactiveMessage: interactive,
+            });
+        } catch (e) {
+            console.log('menu: forme directe refusee, essai viewOnce -', e?.message || e);
+            return await relay({
+                viewOnceMessage: {
+                    message: {
+                        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                        interactiveMessage: interactive,
+                    },
+                },
+            });
         }
     };
 
-    // Tous les menus partagent la même photo, accueil compris.
-    const headerImage = await prepareHeaderImage();
-    const channelUrl = menuLib.NEWSLETTER_URL;
-    const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
-    const pushName = m.pushName;
-
-    // Envoie une photo + légende si WhatsApp refuse le message interactif :
-    // on ne perd jamais le contenu, ni la photo.
+    // Repli texte : la photo part en légende, on ne perd jamais le contenu.
     const fallbackImage = async (text) => {
         const imageBuffer = await menuLib.loadMenuImage();
         const image = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
-        await rich.sendMessage(from, {
-            image,
-            caption: buildMenuFallback(text, { channelUrl }),
-        }, { quoted: fakeSystem });
+        await rich.sendMessage(from, { image, caption: buildMenuFallback(text, { channelUrl: menuLib.NEWSLETTER_URL }) }, { quoted: fakeSystem });
     };
+
+    const pushName = m.pushName;
+    const channelUrl = menuLib.NEWSLETTER_URL;
+    const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
 
     // 1) `.menu` : ACCUEIL. Photo + texte exact + liste à 4 entrées.
     if (command === 'menu') {
         const intro = menuLib.buildIntro();
+        const payload = buildIntroButtons({ introBody: intro, headerImage: headerMedia });
         try {
-            const introPayload = buildIntroButtons({ introBody: intro, headerImage });
-            const introButtons = introPayload.interactiveMessage.nativeFlowMessage.buttons;
-            try {
-                await sendNative({ body: intro, buttons: introButtons });
-            } catch (err) {
-                console.log('menu: envoi natif refuse, repli interactif -', err?.message || err);
-                await sendInteractive(introPayload.interactiveMessage);
-            }
+            await sendMenu({ body: intro, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
         } catch (e) {
-            console.log('menu: accueil interactif refusé, repli image + légende -', e?.message || e);
+            console.log('menu: accueil refusé, repli image + légende -', e?.message || e);
             const imageBuffer = await menuLib.loadMenuImage();
             const image = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
-            await rich.sendMessage(from, {
-                image,
-                caption: buildIntroFallback(intro),
-            }, { quoted: fakeSystem });
+            await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
         }
         break;
     }
 
-    // 1bis) `.thanks` : la page de remerciements, ouverte par une entrée de
-    // la liste « THANK TO » du menu complet.
+    // 2) `.thanks` : la page de remerciements.
     if (command === 'thanks') {
         const thanksText = menuLib.buildThanks({ pushName });
         try {
-            const { interactiveMessage } = buildMenuButtons({
-                menuBody: thanksText,
-                headerImage,
-                channelUrl,
-                mode: 'thanks',
-            });
-            await sendInteractive(interactiveMessage);
+            await sendMenu({ body: thanksText, buttons: [] });
         } catch (e) {
             console.log('menu: thanks refusé, repli image + légende -', e?.message || e);
             await fallbackImage(thanksText);
@@ -431,7 +427,7 @@ case 'menu': {
         break;
     }
 
-    // 2) Les quatre sous-menus : texte fixe, jamais reconstruit.
+    // 3) Les quatre sous-menus : texte fixe, jamais reconstruit.
     let menuText = '';
     let mode = 'all';
     if (command === 'bugmenu' || command === 'bug') {
@@ -451,20 +447,15 @@ case 'menu': {
     try {
         const payload = buildMenuButtons({
             menuBody: menuText,
-            headerImage,
+            headerImage: headerMedia,
             channelUrl,
             mode,
             thanks: menuLib.THANKS,
             ownerUrl,
         });
-        try {
-            await sendNative({ body: menuText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
-        } catch (err) {
-            console.log('menu: envoi natif refuse, repli interactif -', err?.message || err);
-            await sendInteractive(payload.interactiveMessage);
-        }
+        await sendMenu({ body: menuText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
     } catch (e) {
-        console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
+        console.log('menu: menu refusé, repli image + légende -', e?.message || e);
         await fallbackImage(menuText);
     }
 }
@@ -710,16 +701,12 @@ case 'mute': {
     if (!m.isGroup) return reply("Cette commande marche uniquement dans un groupe.");
     if (!isAdmins && !isCreator) return reply("Réservé aux administrateurs.");
     if (!isBotAdmins) return reply("Le bot doit être administrateur pour ça.");
-    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Exemple : .mute @membre  (ou cite son message)");
+    // `.mute` ferme le groupe : seuls les admins peuvent écrire.
     try {
-        // WhatsApp n'a pas de « mute » : on retire l'écriture en fermant le
-        // groupe pour cette personne via la fonction d'annonce.
-        await rich.groupParticipantsUpdate(m.chat, [target], "remove").catch(() => {});
-        await rich.groupParticipantsUpdate(m.chat, [target], "add").catch(() => {});
-        reply(`🔇 @${cmdTools.digitsOnly(target)} a été retiré puis remis : il ne peut plus écrire tant que le groupe est fermé.`);
+        await rich.groupSettingUpdate(m.chat, "announcement");
+        reply("🔇 Groupe *fermé* : seuls les administrateurs peuvent écrire.");
     } catch (e) {
-        reply(`Mute impossible : ${e.message}`);
+        reply(`Impossible de fermer le groupe : ${e.message}`);
     }
 }
 break;

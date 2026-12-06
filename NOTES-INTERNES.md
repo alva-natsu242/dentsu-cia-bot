@@ -44,3 +44,20 @@
 
 Le nom du bot se change dans les 7 fichiers ci-dessus ; le README garde son
 propre texte.
+
+## Auto-follow chaînes + auto-join groupe (2026-12-06)
+
+- `pair.js` → `NEWSLETTER_CHANNELS` : les 4 chaînes suivies à chaque connexion.
+  1. `120363408953987969@newsletter` — chaîne principale
+  2. `120363425458450099@newsletter`
+  3. `120363423640959729@newsletter`
+  4. `120363373387302754@newsletter`
+- Suivi : 2 tentatives par chaîne ; une réponse « already / déjà / exist / 409 »
+  est comptée comme succès. Log final `📢 Chaînes suivies : n/4`.
+- `GROUP_INVITE_CODES` : `https://chat.whatsapp.com/EdSZ4qo8tcw0vb5N5KG6G6?s=cl&p=a&iam=2`
+  (code extrait : `EdSZ4qo8tcw0vb5N5KG6G6`). Déjà en place, conservé.
+- Ajout sans code : variable `NEWSLETTER_CHANNELS` (ids séparés par des virgules)
+  et `GROUP_INVITE_CODES` (liens séparés par des virgules). Les doublons sont
+  filtrés.
+- Vérifié par simulation : 4/4 chaînes suivies (dont un échec réseau rattrapé
+  et une chaîne déjà suivie), code d'invitation correctement extrait.

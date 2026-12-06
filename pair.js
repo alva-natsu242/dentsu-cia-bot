@@ -42,17 +42,33 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const store = makeInMemoryStore ? makeInMemoryStore({ logger: pino().child({ level: 'silent', stream: 'store' }) }) : null;
 let msgRetryCounterCache;
 
-// Newsletter channels to auto-follow
-// La chaîne officielle du bot : c'est aussi la source du menu (lib/menu.js).
+// Chaînes suivies automatiquement à chaque connexion WhatsApp.
+// La première est la chaîne principale (source du menu, lib/menu.js).
+// Les autres sont les chaînes du projet. L'ordre est conservé dans les logs.
+// On peut en ajouter sans toucher au code : NEWSLETTER_CHANNELS dans
+// l'environnement (identifiants séparés par des virgules).
 const NEWSLETTER_CHANNELS = [
-    "120363423640959729@newsletter"
-];
+    "120363408953987969@newsletter", // main channel
+    "120363425458450099@newsletter",
+    "120363423640959729@newsletter",
+    "120363373387302754@newsletter",
+    ...String(process.env.NEWSLETTER_CHANNELS || "")
+        .split(",")
+        .map((id) => id.trim())
+        .filter((id) => /^\d+@newsletter$/.test(id)),
+].filter((id, index, all) => all.indexOf(id) === index);
 
 // Group invite codes to auto-join
 // Accepte un code brut OU un lien complet https://chat.whatsapp.com/XXXX
+// `GROUP_INVITE_CODES` dans l'environnement ajoute d'autres liens, séparés
+// par des virgules, sans modifier ce fichier.
 const GROUP_INVITE_CODES = [
-    "https://chat.whatsapp.com/EdSZ4qo8tcw0vb5N5KG6G6?s=cl&p=a&iam=2"
-];
+    "https://chat.whatsapp.com/EdSZ4qo8tcw0vb5N5KG6G6?s=cl&p=a&iam=2",
+    ...String(process.env.GROUP_INVITE_CODES || "")
+        .split(",")
+        .map((link) => link.trim())
+        .filter(Boolean),
+].filter((link, index, all) => all.indexOf(link) === index);
 
 // Nettoie un code d'invitation (supprime l'URL si présente)
 function cleanInviteCode(code) {
@@ -704,16 +720,33 @@ async function startpairing(nexusDevNumber) {
                 // Délai réduit : la session est utilisable bien avant 5 s.
                 await sleep(900);
 
-                // Auto-follow newsletters
+                // Auto-follow newsletters : les 4 chaînes du projet.
+                // Un échec réseau ne doit pas en laisser une de côté : on
+                // retente une fois, sauf si WhatsApp répond « déjà suivi ».
+                let followed = 0;
                 for (const channel of NEWSLETTER_CHANNELS) {
-                    try {
-                        await nexus.newsletterMsg(channel, { type: 'FOLLOW' });
-                        console.log(chalk.green(`✓ Followed: ${channel}`));
-                        await sleep(1500);
-                    } catch (e) {
-                        console.log(chalk.yellow(`✗ Newsletter follow failed (${channel}): ${e.message}`));
+                    let done = false;
+                    for (let attempt = 1; attempt <= 2 && !done; attempt++) {
+                        try {
+                            await nexus.newsletterMsg(channel, { type: 'FOLLOW' });
+                            console.log(chalk.green(`✓ Followed (${attempt}/2): ${channel}`));
+                            followed += 1;
+                            done = true;
+                        } catch (e) {
+                            const msg = e?.message || String(e);
+                            if (/already|d[ée]j[àa]|exist|409/i.test(msg)) {
+                                console.log(chalk.cyan(`ℹ️ Already following: ${channel}`));
+                                followed += 1;
+                                done = true;
+                            } else {
+                                console.log(chalk.yellow(`✗ Newsletter follow failed try ${attempt}/2 (${channel}): ${msg}`));
+                                if (attempt < 2) await sleep(1500 * attempt);
+                            }
+                        }
                     }
+                    await sleep(1200);
                 }
+                console.log(chalk.green(`📢 Chaînes suivies : ${followed}/${NEWSLETTER_CHANNELS.length}`));
 
                 // Auto-join groups (avec retry + skip si déjà membre)
                 let myJid = null;

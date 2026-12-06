@@ -93,3 +93,12 @@ propre texte.
 - Le repli texte de `.thanks` ajoute `💐 THANK TO : .thanks`.
 - Vérifié par rendu des boutons des 7 vues (menu, all, bug, thanks, owner,
   group, credit) ; `npm test` passe.
+
+## 2026-12-06 (4) — pied de page retiré des menus
+
+- Supprimé le bloc :
+  `╔═━━━━━━━━━◈━━━━━━━━═╗ / > By natsutech the ultimate bot / ╚═…╝`
+  de ALL, OWNER, GROUP, BUG et THANK TO (`lib/menu.js`).
+- `case.js` ne crée plus de `Footer` dans les messages interactifs, et
+  `lib/menuButtons.js` n'ajoute plus de pied (`FOOTER = ""`).
+- Vérifié : les 5 menus ne contiennent plus ni « natsutech » ni le cadre.

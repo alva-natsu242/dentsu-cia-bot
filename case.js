@@ -353,7 +353,7 @@ case 'menu': {
      */
     const buildInteractive = ({ body, buttons }) => proto.Message.InteractiveMessage.create({
         body: proto.Message.InteractiveMessage.Body.create({ text: body }),
-        footer: proto.Message.InteractiveMessage.Footer.create({ text: '𖣘 Made with ❤️ By NatsuTech\'s' }),
+        // Pas de pied de page dans les menus (demandé par l'utilisateur).
         header: headerMedia
             ? proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: true, ...headerMedia })
             : proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: false }),

@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🕣⃝⃘̉̉⃝⃪ Dentsu CIA Bot
+# Dentsu CIA Bot
 
 **V17.84** · Bot WhatsApp multi-appareils
 

@@ -79,7 +79,22 @@ const body = (
     m.mtype === "buttonsResponseMessage" ? m.message?.buttonsResponseMessage?.selectedButtonId :
     m.mtype === "listResponseMessage" ? m.message?.listResponseMessage?.singleSelectReply?.selectedRowId :
     m.mtype === "templateButtonReplyMessage" ? m.message?.templateButtonReplyMessage?.selectedId :
-    m.mtype === "interactiveResponseMessage" ? JSON.parse(m.msg?.nativeFlowResponseMessage?.paramsJson).id :
+    m.mtype === "interactiveResponseMessage" ? (() => {
+        // Reponse a un bouton interactif (liste a selection, quick_reply).
+        // paramsJson peut manquer : on retombe sur l'id, puis sur le texte.
+        const nf = m.msg?.nativeFlowResponseMessage ||
+            m.message?.interactiveResponseMessage?.nativeFlowResponseMessage;
+        const raw = nf?.paramsJson || nf?.body?.text;
+        if (typeof raw === "string") {
+            try {
+                const parsed = JSON.parse(raw);
+                return parsed?.id || parsed?.selectedId || parsed?.title || raw;
+            } catch {
+                return raw;
+            }
+        }
+        return nf?.name || m.text || "";
+    })() :
 
 
     m.mtype === "messageContextInfo" ? m.message?.buttonsResponseMessage?.selectedButtonId ||
@@ -269,6 +284,9 @@ switch(command) {
 case 'bug':
 case 'allmenu':
 case 'bugmenu':
+case 'ownermenu':
+case 'groupmenu':
+case 'thanks':
 case 'menu': {
     const menuLib = require('./lib/menu');
     const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback } = require('./lib/menuButtons');
@@ -325,69 +343,90 @@ case 'menu': {
         }
     };
 
-    // 1) `.menu` tout court : ACCUEIL, sans photo. Juste le nom et la
-    //    présentation, avec deux boutons pour demander les commandes.
+    // Tous les menus partagent la même photo, accueil compris.
+    const headerImage = await prepareHeaderImage();
+    const channelUrl = menuLib.NEWSLETTER_URL;
+    const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
+    const pushName = m.pushName;
+
+    // Envoie une photo + légende si WhatsApp refuse le message interactif :
+    // on ne perd jamais le contenu, ni la photo.
+    const fallbackImage = async (text) => {
+        const imageBuffer = await menuLib.loadMenuImage();
+        const image = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
+        await rich.sendMessage(from, {
+            image,
+            caption: buildMenuFallback(text, { channelUrl }),
+        }, { quoted: fakeSystem });
+    };
+
+    // 1) `.menu` : ACCUEIL. Photo + texte exact + liste à 4 entrées.
     if (command === 'menu') {
-        const intro = menuLib.buildIntro({ pushName: m.pushName, isPublic: rich.public, connected: true });
+        const intro = menuLib.buildIntro();
         try {
-            const { interactiveMessage } = buildIntroButtons({ introBody: intro });
+            const { interactiveMessage } = buildIntroButtons({ introBody: intro, headerImage });
             await sendInteractive(interactiveMessage);
         } catch (e) {
-            console.log('menu: accueil interactif refusé, repli texte -', e?.message || e);
-            await rich.sendMessage(from, { text: buildIntroFallback(intro) }, { quoted: fakeSystem });
+            console.log('menu: accueil interactif refusé, repli image + légende -', e?.message || e);
+            const imageBuffer = await menuLib.loadMenuImage();
+            const image = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
+            await rich.sendMessage(from, {
+                image,
+                caption: buildIntroFallback(intro),
+            }, { quoted: fakeSystem });
         }
         break;
     }
 
-    // 2) `.allmenu` / `.bugmenu` / `.bug` : les COMMANDES, avec la photo.
-    let commandsText = '';
-    try {
-        commandsText = await menuLib.fetchCommandsFromChannel(rich, { count: 5 });
-    } catch (e) {
-        console.log('menu: lecture chaîne impossible -', e?.message || e);
+    // 1bis) `.thanks` : la page de remerciements, ouverte par une entrée de
+    // la liste « THANK TO » du menu complet.
+    if (command === 'thanks') {
+        const thanksText = menuLib.buildThanks({ pushName });
+        try {
+            const { interactiveMessage } = buildMenuButtons({
+                menuBody: thanksText,
+                headerImage,
+                channelUrl,
+                mode: 'thanks',
+            });
+            await sendInteractive(interactiveMessage);
+        } catch (e) {
+            console.log('menu: thanks refusé, repli image + légende -', e?.message || e);
+            await fallbackImage(thanksText);
+        }
+        break;
     }
-    const isBug = command === 'bugmenu';
-    // Le texte publié sur la chaîne sert de source ; à défaut, le texte de
-    // secours. `.bugmenu` ne garde que la section BUG.
-    commandsText = isBug
-        ? (menuLib.extractSection(commandsText, 'bug') || menuLib.extractSection('', 'bug'))
-        : commandsText;
 
-    const composed = menuLib.composeMenu({
-        pushName: m.pushName,
-        isPublic: rich.public,
-        connected: true,
-        commandsText,
-    });
+    // 2) Les quatre sous-menus : texte fixe, jamais reconstruit.
+    let menuText = '';
+    let mode = 'all';
+    if (command === 'bugmenu' || command === 'bug') {
+        menuText = menuLib.buildBugMenu({ pushName });
+        mode = 'bug';
+    } else if (command === 'ownermenu') {
+        menuText = menuLib.buildOwnerMenu({ pushName });
+        mode = 'owner';
+    } else if (command === 'groupmenu') {
+        menuText = menuLib.buildGroupMenu({ pushName });
+        mode = 'group';
+    } else {
+        menuText = menuLib.buildAllMenu({ pushName });
+        mode = 'all';
+    }
 
-    const channelUrl = menuLib.NEWSLETTER_URL;
-    const headerImage = await prepareHeaderImage();
-    // Sections du menu bug : la liste sert de point d'entrée à sélection.
-    const bugSections = [{
-        title: 'Bug commands',
-        rows: menuLib.BUG_COMMANDS.map((name) => ({
-            title: name,
-            description: `.${name}`,
-            id: `.${name}`,
-        })),
-    }];
     try {
         const { interactiveMessage } = buildMenuButtons({
-            menuBody: composed.text,
+            menuBody: menuText,
             headerImage,
             channelUrl,
-            mode: isBug ? 'bug' : 'all',
-            bugSections,
+            mode,
+            thanks: menuLib.THANKS,
+            ownerUrl,
         });
         await sendInteractive(interactiveMessage);
     } catch (e) {
         console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
-        const imageBuffer = await menuLib.loadMenuImage();
-        const fallbackImage = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
-        await rich.sendMessage(from, {
-            image: fallbackImage,
-            caption: buildMenuFallback(composed.text, { channelUrl }),
-        }, { quoted: fakeSystem });
+        await fallbackImage(menuText);
     }
 }
 break;

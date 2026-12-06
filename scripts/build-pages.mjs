@@ -51,13 +51,25 @@ if (!html.includes('name="pair-api" content=')) {
 fs.writeFileSync(path.join(OUT, "index.html"), html);
 
 
-/* 2) Plus de `_redirects` : Cloudflare Pages n'y autorise pas le proxy vers
- * un domaine externe. Le relais est fait par `functions/api/[[path]].js`
- * (Function Pages). On supprime un éventuel ancien fichier. */
-for (const stale of ["_redirects"]) {
-  try { fs.rmSync(path.join(OUT, stale), { force: true }); } catch {}
-  try { fs.rmSync(path.join(ROOT, stale), { force: true }); } catch {}
-}
+/* 2) `_redirects` : le proxy vers un domaine externe n'est pas autorisé (le
+ * relais API est une Function), MAIS les règles locales sont appliquées. On
+ * s'en sert comme liste blanche : seuls la page de jumelage et ses fichiers
+ * sont servis ; tout le reste (code du bot, sessions, notes) renvoie 404.
+ * Les règles sont évaluées dans l'ordre, la dernière attrape tout. */
+const redirects = [
+  "# Généré par scripts/build-pages.mjs — ne pas éditer à la main.",
+  "# Liste blanche : seule la page de jumelage est publique sur ce domaine.",
+  "/api/* /api/:splat 200",
+  "/healthz /healthz 200",
+  "/pairing /pairing/ 301",
+  "/pairing/ /pairing/index.html 200",
+  "/ /index.html 200",
+  "/index.html /index.html 200",
+  "/404.html /404.html 200",
+  "/* /404.html 404",
+  "",
+].join("\n");
+fs.writeFileSync(path.join(OUT, "_redirects"), redirects);
 
 // 3) En-têtes de sécurité (Pages les applique sans configuration).
 const headers = [
@@ -106,7 +118,7 @@ fs.writeFileSync(path.join(OUT, "404.html"), notFound);
 /* Les fichiers `_redirects` / `_headers` sont cherchés à la RACINE du
  * déploiement. On les copie aussi à côté de `public/`, pour que le site
  * fonctionne même si Cloudflare est réglé sur la racine du dépôt. */
-for (const name of ["index.html", "404.html", "_headers"]) {
+for (const name of ["index.html", "404.html", "_headers", "_redirects"]) {
   fs.copyFileSync(path.join(OUT, name), path.join(ROOT, name));
 }
 // Cloudflare ne sert que ces fichiers si le dossier de sortie est la racine.

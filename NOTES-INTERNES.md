@@ -160,3 +160,10 @@ propre texte.
 - Vérifié par simulation : 15 chemins (7 servis, 8 bloqués).
 - `wrangler.toml` limite aussi la sortie à `pages/` quand le projet est
   configuré ainsi ; le middleware couvre le cas « racine du dépôt ».
+
+## 2026-12-06 (10) — garde-fou du routeur
+
+- `tests/router.test.js` vérifie que `require('./lib/doneress')` est déclaré
+  avant `switch(command)` (donc appelable depuis n'importe quel case) et
+  qu'aucune commande ni aucun fichier n'appelle `doneress()`.
+- `npm test` lance désormais `tests/doneress.test.js` puis `tests/router.test.js`.

@@ -128,3 +128,16 @@ propre texte.
 - `public/pairing.html` : `readJson()` remplace `r.json()`, message clair
   « The pairing API is not reachable… » au lieu de « Unexpected token '<' ».
 - Réglage Cloudflare conseillé : build command vide, output directory `/`.
+
+## 2026-12-06 (7) — doneress extraite et fiabilisée
+
+- `doneress` ne s'exécute sous aucune commande : elle reste une fonction prête
+  à l'emploi, appelable depuis n'importe quel `case` :
+  `await doneress({ rich, m, command, args, text })`.
+- Déplacée de `case.js` vers `lib/doneress.js`, avec les corrections :
+  plus de `args[0].replace` quand il n'y a pas d'argument (plantage), envoi
+  attendu (une erreur réseau remonte), `Error` au lieu d'une chaîne levée,
+  valeur de retour `{ ok, chat, command, victims }`.
+- `case.js` garde `const doneress = require('./lib/doneress');` : rien d'autre
+  n'a changé dans le routeur.
+- Test : `tests/doneress.test.js` (5 cas) lancé par `npm test`.

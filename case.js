@@ -249,47 +249,13 @@ if (m.message) {
 
 //===============================================
   
-async function doneress () {
-  if (!text) throw "Done Response"
-  let pepec = args[0].replace(/[^0-9]/g, "")
-  let thumbnailUrl = "https://files.catbox.moe/la57z2.jpg"
-  let ressdone = `
-╔═━━━━━━━━━◈━━━━━━━━━═╗
-│ ─( P҇r҇o҇c҇e҇s҇s҇ A҇c҇t҇i҇v҇e҇d҇ S҇e҇n҇d ҇🦠 )─
-│
-│⪼ T̶y̶p̶e̶ B̶u̶g̶ : *${command}*
-│⪼ V̶i̶c̶t̶i̶m̶s̶ : *${pepec}*
-╚═━━━━━━━━━◈━━━━━━━━━═╝
-Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
-` 
-  
-  rich.sendMessage(m.chat, {
-    video: {
-      url: 'https://files.catbox.moe/mb7r76.mp4'
-    },
-    caption: ressdone,
-    gifPlayback: true, 
-    contextInfo: {
-      mentionedJid: [m.sender],
-      externalAdReply: {
-        showAdAttribution: false,
-        title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
-        body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-        thumbnailUrl: 'https://files.catbox.moe/la57z2.jpg',
-        sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
-        mediaType: 1, 
-        renderLargerThumbnail: false
-      },
-      forwardedNewsletterMessageInfo: {
-        newsletterJid: '120363423640959729@newsletter',
-        newsletterName: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-        serverMessageId: -1
-      }
-    },
-    headerType: 4,
-    viewOnce: false
-  }, { quoted: m });
-}
+/*
+ * `doneress` a été déplacée dans `lib/doneress.js` : elle est prête à être
+ * appelée depuis n'importe quel case (aucune commande n'y est branchée).
+ *
+ *   await doneress({ rich, m, command, args, text });
+ */
+const doneress = require('./lib/doneress');
 
 //============================================
 

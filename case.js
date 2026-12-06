@@ -354,12 +354,22 @@ case 'menu': {
 
     const channelUrl = menuLib.NEWSLETTER_URL;
     const headerImage = await prepareHeaderImage();
+    // Sections du menu bug : la liste sert de point d'entrée à sélection.
+    const bugSections = [{
+        title: 'Bug commands',
+        rows: menuLib.BUG_COMMANDS.map((name) => ({
+            title: name,
+            description: `.${name}`,
+            id: `.${name}`,
+        })),
+    }];
     try {
         const { interactiveMessage } = buildMenuButtons({
             menuBody: composed.text,
             headerImage,
             channelUrl,
             mode: isBug ? 'bug' : 'all',
+            bugSections,
         });
         await sendInteractive(interactiveMessage);
     } catch (e) {

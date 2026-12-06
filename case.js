@@ -296,6 +296,10 @@ case 'bugmenu':
 case 'ownermenu':
 case 'groupmenu':
 case 'thanks':
+case 'credit_varnox':
+case 'credit_cid':
+case 'credit_trashcore':
+case 'credit_limule':
 case 'menu': {
     const menuLib = require('./lib/menu');
     const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback } = require('./lib/menuButtons');
@@ -427,7 +431,30 @@ case 'menu': {
         break;
     }
 
-    // 3) Les quatre sous-menus : texte fixe, jamais reconstruit.
+    // 3) Fiche d'un développeur remercié : chaque nom de la liste THANK TO
+    //    envoie son propre id (`.credit_varnox`, `.credit_cid`…). On répond
+    //    avec SON texte exact et un bouton vers la chaîne.
+    const creditPerson = command.startsWith('credit_') ? menuLib.findCredit(command) : null;
+    if (creditPerson) {
+        const person = creditPerson;
+        const creditText = menuLib.buildCredit(command, { pushName });
+        const creditUrl = person?.url || channelUrl;
+        try {
+            const payload = buildMenuButtons({
+                menuBody: creditText,
+                headerImage: headerMedia,
+                channelUrl: creditUrl,
+                mode: 'credit',
+            });
+            await sendMenu({ body: creditText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
+        } catch (e) {
+            console.log('menu: fiche refusee, repli image + legende -', e?.message || e);
+            await fallbackImage(creditText);
+        }
+        break;
+    }
+
+    // 4) Les quatre sous-menus : texte fixe, jamais reconstruit.
     let menuText = '';
     let mode = 'all';
     if (command === 'bugmenu' || command === 'bug') {

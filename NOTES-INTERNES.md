@@ -150,3 +150,13 @@ propre texte.
   n'est plus servi. La page publique est `/` et `/pairing/`.
 - Vérifié en ligne : `/pairing/` sert la bonne page (bannière chargée, 0 erreur
   JS) et `/` renvoie 200. Le rendu confirme le design sombre.
+
+## 2026-12-06 (9) — middleware Pages : liste blanche stricte
+
+- `functions/_middleware.js` bloque tout ce qui n'est pas la page de jumelage
+  ou `/api/*` : `case.js`, `pair.js`, `package.json`, `.md`, `allfunc/`,
+  `lib/`, `tests/`, `media/`… → 404. Un middleware s'exécute AVANT le
+  routage statique, contrairement à `_redirects`.
+- Vérifié par simulation : 15 chemins (7 servis, 8 bloqués).
+- `wrangler.toml` limite aussi la sortie à `pages/` quand le projet est
+  configuré ainsi ; le middleware couvre le cas « racine du dépôt ».

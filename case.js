@@ -427,7 +427,15 @@ case 'menu': {
     if (command === 'thanks') {
         const thanksText = menuLib.buildThanks({ pushName });
         try {
-            await sendMenu({ body: thanksText, buttons: [] });
+            // Page THANK TO : liste des noms + retour accueil + contact dev.
+            const payload = buildMenuButtons({
+                menuBody: thanksText,
+                headerImage: headerMedia,
+                mode: 'thanks',
+                thanks: menuLib.THANKS,
+                ownerUrl,
+            });
+            await sendMenu({ body: thanksText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
         } catch (e) {
             console.log('menu: thanks refusé, repli image + légende -', e?.message || e);
             await fallbackImage(thanksText);

@@ -83,3 +83,13 @@ propre texte.
   `global.gambar`/`global.thumbnail`/`global.richpp`, vignettes de `reply()`
   et bannière de `public/pairing.html`.
 - `npm test` inclut `lib/prefix.js` et `lib/botMode.js`.
+
+## 2026-12-06 (3) — THANK TO réservé au BUG MENU
+
+- `THANK TO` n'apparaît plus que dans BUG MENU (premier bouton), suivi de
+  `⤵️ BACK`. ALL MENU n'a plus que `⤵️ BACK`.
+- La page THANK TO (`.thanks`) a maintenant trois boutons : `💐 THANK TO`
+  (liste des noms), `⤵️ BACK` (accueil) et `CONTACT DEV` (wa.me du propriétaire).
+- Le repli texte de `.thanks` ajoute `💐 THANK TO : .thanks`.
+- Vérifié par rendu des boutons des 7 vues (menu, all, bug, thanks, owner,
+  group, credit) ; `npm test` passe.

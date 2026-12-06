@@ -381,12 +381,23 @@
     setCode(null);
     setStatus('⏳ Sending the request…');
     await ensureApi();
+    const post = (base) => fetch(base + '/api/pair', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ number })
+    });
     try {
-      const r = await fetch(api('/api/pair'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ number })
-      });
+      let r;
+      try {
+        r = await post(apiBase);
+        if (!r.ok && apiBase === '' && normalizeBase(API_META)) throw new Error('proxy failed');
+      } catch {
+        // Le relais du site a échoué : on appelle directement le serveur du bot.
+        const direct = normalizeBase(API_META);
+        if (!direct || apiBase === direct) throw new Error('The bot server did not answer. Try again.');
+        apiBase = direct;
+        r = await post(apiBase);
+      }
       const d = await readJson(r);
       if (!r.ok) throw new Error(d.error || 'Request failed');
     } catch (err) {

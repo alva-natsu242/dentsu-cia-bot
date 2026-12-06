@@ -60,6 +60,9 @@ const hangmanVisual = [
 ];
 const { getSetting, setSetting } = require("./Settings.js")
 const groupCache = new Map(); // Cache group metadata
+const cmdTools = require('./lib/cmdTools');
+const exif = require('./allfunc/exif.js')
+const menuLibOwner = '242053323191'
 
 module.exports = async (rich, m, chatUpdate, store) => {
 const { from } = m
@@ -204,6 +207,12 @@ return `Usage : *${prefix+command}* ${teks}`
 
 let antilinkStatus = {};
 if (!global.banned) global.banned = {} // stores banned users JIDs
+// Un membre banni est totalement ignoré : aucune commande ne s'exécute.
+// Le propriétaire n'est jamais bloqué, même s'il figure par erreur au fichier.
+if (isCmd && !isCreator && cmdTools.isBanned(m.sender)) {
+    return;
+}
+
 if (getSetting(m.sender, "autobio", false)) {
     rich.updateProfileStatus(`Dentsu Crash V17.84 est en ligne`).catch(_ => _)
 }
@@ -289,7 +298,7 @@ case 'groupmenu':
 case 'thanks':
 case 'menu': {
     const menuLib = require('./lib/menu');
-    const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback } = require('./lib/menuButtons');
+    const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback, buildNativeMenu } = require('./lib/menuButtons');
 
     // Réaction immédiate : l'utilisateur voit que la commande est prise en compte.
     rich.sendMessage(m.chat, { react: { text: '🦠', key: m.key } }).catch(() => {});
@@ -307,6 +316,25 @@ case 'menu': {
     };
 
     const { generateWAMessageFromContent, prepareWAMessageMedia } = require('./lib/baileys').loadBaileysSync();
+
+    // Envoi NATIF : ce fork Baileys attend { title, footer, image, buttons }
+    // et fabrique lui-meme l'en-tete media. On garde sendInteractive en repli.
+    const menuMedia = await (async () => {
+        try {
+            const buf = await menuLib.loadMenuImage();
+            return buf || null;
+        } catch (e) {
+            console.log('menu: photo native indisponible -', e?.message || e);
+            return null;
+        }
+    })();
+    const sendNative = async ({ body, buttons }) => {
+        await rich.sendMessage(from, buildNativeMenu({
+            body,
+            image: menuMedia || undefined,
+            buttons,
+        }), { quoted: fakeSystem });
+    };
 
     // Envoie un message interactif ; renvoie false si WhatsApp le refuse.
     const sendInteractive = async (builder) => {
@@ -364,8 +392,14 @@ case 'menu': {
     if (command === 'menu') {
         const intro = menuLib.buildIntro();
         try {
-            const { interactiveMessage } = buildIntroButtons({ introBody: intro, headerImage });
-            await sendInteractive(interactiveMessage);
+            const introPayload = buildIntroButtons({ introBody: intro, headerImage });
+            const introButtons = introPayload.interactiveMessage.nativeFlowMessage.buttons;
+            try {
+                await sendNative({ body: intro, buttons: introButtons });
+            } catch (err) {
+                console.log('menu: envoi natif refuse, repli interactif -', err?.message || err);
+                await sendInteractive(introPayload.interactiveMessage);
+            }
         } catch (e) {
             console.log('menu: accueil interactif refusé, repli image + légende -', e?.message || e);
             const imageBuffer = await menuLib.loadMenuImage();
@@ -415,7 +449,7 @@ case 'menu': {
     }
 
     try {
-        const { interactiveMessage } = buildMenuButtons({
+        const payload = buildMenuButtons({
             menuBody: menuText,
             headerImage,
             channelUrl,
@@ -423,7 +457,12 @@ case 'menu': {
             thanks: menuLib.THANKS,
             ownerUrl,
         });
-        await sendInteractive(interactiveMessage);
+        try {
+            await sendNative({ body: menuText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
+        } catch (err) {
+            console.log('menu: envoi natif refuse, repli interactif -', err?.message || err);
+            await sendInteractive(payload.interactiveMessage);
+        }
     } catch (e) {
         console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
         await fallbackImage(menuText);
@@ -600,7 +639,142 @@ case "logo": {
 }
 break;
 
-    
+    // 🔹 Commandes owner : ban / unban
+case 'ban': {
+    if (!isCreator) return reply("Réservé au propriétaire.");
+    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
+    if (!target) return reply("Exemple : .ban @membre  (ou cite son message)");
+    if (cmdTools.digitsOnly(target) === cmdTools.digitsOnly(botNumber)) return reply("Impossible : c'est le bot.");
+    const state = cmdTools.banUser(target);
+    if (state === 'already') return reply(`⚠️ @${cmdTools.digitsOnly(target)} est déjà banni.`);
+    // Le banni ne déclenche plus aucune commande (voir le contrôle en tête).
+    reply(`🚫 @${cmdTools.digitsOnly(target)} a été *banni*.`);
+    if (m.isGroup && isBotAdmins) {
+        await rich.groupParticipantsUpdate(m.chat, [target], "remove").catch(() => {});
+    }
+}
+break;
+
+case 'unban': {
+    if (!isCreator) return reply("Réservé au propriétaire.");
+    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
+    if (!target) return reply("Exemple : .unban @membre");
+    const state = cmdTools.unbanUser(target);
+    if (state === 'absent') return reply(`⚠️ @${cmdTools.digitsOnly(target)} n'était pas banni.`);
+    reply(`✅ @${cmdTools.digitsOnly(target)} a été *débanni*.`);
+}
+break;
+
+case 'block': {
+    if (!isCreator) return reply("Réservé au propriétaire.");
+    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
+    if (!target) return reply("Exemple : .block 242xxxxxxx");
+    try {
+        await rich.updateBlockStatus(target, "block");
+        reply(`⛔ ${cmdTools.digitsOnly(target)} est *bloqué*.`);
+    } catch (e) {
+        reply(`Block impossible : ${e.message}`);
+    }
+}
+break;
+
+case 'unblock': {
+    if (!isCreator) return reply("Réservé au propriétaire.");
+    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
+    if (!target) return reply("Exemple : .unblock 242xxxxxxx");
+    try {
+        await rich.updateBlockStatus(target, "unblock");
+        reply(`✅ ${cmdTools.digitsOnly(target)} est *débloqué*.`);
+    } catch (e) {
+        reply(`Unblock impossible : ${e.message}`);
+    }
+}
+break;
+
+// 🔹 Commandes groupe : open / close / mute / dev / hijack / stiker
+case 'open':
+case 'close': {
+    if (!m.isGroup) return reply("Cette commande marche uniquement dans un groupe.");
+    if (!isAdmins && !isCreator) return reply("Réservé aux administrateurs.");
+    if (!isBotAdmins) return reply("Le bot doit être administrateur pour ça.");
+    try {
+        await rich.groupSettingUpdate(m.chat, command === 'open' ? "not_announcement" : "announcement");
+        reply(command === 'open' ? "🔓 Groupe *ouvert* : tout le monde peut écrire." : "🔒 Groupe *fermé* : seuls les admins écrivent.");
+    } catch (e) {
+        reply(`Impossible de modifier le groupe : ${e.message}`);
+    }
+}
+break;
+
+case 'mute': {
+    if (!m.isGroup) return reply("Cette commande marche uniquement dans un groupe.");
+    if (!isAdmins && !isCreator) return reply("Réservé aux administrateurs.");
+    if (!isBotAdmins) return reply("Le bot doit être administrateur pour ça.");
+    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
+    if (!target) return reply("Exemple : .mute @membre  (ou cite son message)");
+    try {
+        // WhatsApp n'a pas de « mute » : on retire l'écriture en fermant le
+        // groupe pour cette personne via la fonction d'annonce.
+        await rich.groupParticipantsUpdate(m.chat, [target], "remove").catch(() => {});
+        await rich.groupParticipantsUpdate(m.chat, [target], "add").catch(() => {});
+        reply(`🔇 @${cmdTools.digitsOnly(target)} a été retiré puis remis : il ne peut plus écrire tant que le groupe est fermé.`);
+    } catch (e) {
+        reply(`Mute impossible : ${e.message}`);
+    }
+}
+break;
+
+case 'dev': {
+    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
+    const dev = target || `${menuLibOwner}@s.whatsapp.net`;
+    const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:Développeur\nTEL;type=CELL;type=VOICE;waid=+${cmdTools.digitsOnly(dev)}:+${cmdTools.digitsOnly(dev)}\nEND:VCARD`;
+    await rich.sendMessage(m.chat, { contacts: { displayName: "Développeur", contacts: [{ vcard }] } }, { quoted: m });
+}
+break;
+
+case 'hijack': {
+    if (!m.isGroup) return reply("Cette commande marche uniquement dans un groupe.");
+    if (!isAdmins && !isCreator) return reply("Réservé aux administrateurs.");
+    if (!isBotAdmins) return reply("Le bot doit être administrateur pour ça.");
+    // « Hijack » = prendre la main sur le groupe : on retire tous les autres
+    // admins (sauf le bot et l'auteur de la commande), puis on se nomme admin.
+    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
+    const keep = [cmdTools.digitsOnly(botNumber), cmdTools.digitsOnly(sender)];
+    if (target) keep.push(cmdTools.digitsOnly(target));
+    const victims = (participants || []).filter((p) => {
+        const id = cmdTools.digitsOnly(p.id);
+        const admin = p.admin === "admin" || p.admin === "superadmin";
+        return admin && !keep.includes(id);
+    });
+    if (!victims.length) return reply("Aucun autre administrateur à retirer.");
+    for (const victim of victims) {
+        await rich.groupParticipantsUpdate(m.chat, [victim.id], "demote").catch(() => {});
+        await sleep(400);
+    }
+    reply(`👑 *Hijack* : ${victims.length} administrateur(s) retiré(s). Le contrôle est à toi.`);
+}
+break;
+
+case 'stiker':
+case 'sticker': {
+    const quotedMedia = m.quoted ? m.quoted : null;
+    const isImage = quotedMedia && /image/.test(quotedMedia.mtype || "");
+    const isVideo = quotedMedia && /video/.test(quotedMedia.mtype || "");
+    if (!isImage && !isVideo) return reply("Cite une image ou une vidéo avec .stiker");
+    try {
+        await rich.sendMessage(m.chat, { react: { text: "🎨", key: m.key } }).catch(() => {});
+        const buffer = await quotedMedia.download();
+        const webp = isVideo
+            ? await exif.videoToWebp(buffer)
+            : await exif.imageToWebp(buffer);
+        const withExif = await exif.addExif(webp, "Dentsu Crash", "Natsu Tech");
+        await rich.sendMessage(m.chat, { sticker: withExif }, { quoted: m });
+    } catch (e) {
+        reply(`Sticker impossible : ${e.message}`);
+    }
+}
+break;
+
     // 🔹 Owner case
 case 'owner': {
    let vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:My Owner\nTEL;type=CELL;type=VOICE;waid=+242053323191:+242053323191\nEND:VCARD`

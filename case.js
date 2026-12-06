@@ -305,12 +305,20 @@ case 'menu': {
     };
 
     // Prépare la photo d'en-tête depuis le buffer gardé en mémoire.
+    // On renvoie le message média COMPLET ({ imageMessage: {...} }) : c'est ce
+    // que l'en-tête du message interactif attend. Renvoyer `media.imageMessage`
+    // seul laissait WhatsApp avec une en-tête vide, donc sans photo.
     const prepareHeaderImage = async () => {
         try {
             const imageBuffer = await menuLib.loadMenuImage();
             const imageContent = imageBuffer ? { image: imageBuffer } : { image: { url: menuLib.MENU_IMAGE_URL } };
             const media = await prepareWAMessageMedia(imageContent, { upload: rich.waUploadToServer });
-            return media?.imageMessage ? media : null;
+            if (!media?.imageMessage) {
+                console.log('menu: aucun imageMessage renvoyé par prepareWAMessageMedia');
+                return null;
+            }
+            console.log(`menu: photo en-tête prête (${media.imageMessage.fileLength || '?'} octets)`);
+            return media;
         } catch (e) {
             console.log('menu: image en-tête indisponible -', e?.message || e);
             return null;

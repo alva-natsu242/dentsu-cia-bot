@@ -131,11 +131,16 @@ const body = (
 
     ""
 );
-const prefix = '.'; // Only dot as prefix
+// Préfixe modifiable par .setprefix (allfunc/prefix.json).
+const prefixLib = require('./lib/prefix');
+const prefix = prefixLib.readPrefix();
 const owner = JSON.parse(fs.readFileSync('./allfunc/owner.json'))
 const Premium = JSON.parse(fs.readFileSync('./allfunc/premium.json'))
-const isCmd = body.startsWith(prefix);
-const args = body.slice(prefix.length).trim().split(/ +/); // everything after the dot
+// Les boutons du menu renvoient ".menu" : on accepte toujours le point en plus
+// du préfixe choisi, sinon un clic cesse de fonctionner après .setprefix.
+const usedPrefix = body.startsWith(prefix) ? prefix : (prefix !== '.' && body.startsWith('.') ? '.' : '');
+const isCmd = usedPrefix !== '';
+const args = isCmd ? body.slice(usedPrefix.length).trim().split(/ +/) : [];
 const command = args.shift().toLowerCase(); // first word is the command
 const text = args.join(" ")
 const botNumber = await rich.decodeJid(rich.user.id)
@@ -173,7 +178,7 @@ const reply = async (text) => rich.sendMessage(m.chat, {
                     body: pushname,
                     mediaUrl: "hi_word_tech",
                     sourceUrl: "https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h",
-                    thumbnailUrl: "https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg",
+                    thumbnailUrl: "https://files.catbox.moe/la57z2.jpg",
                     showAdAttribution: false
                 }
             }
@@ -247,7 +252,7 @@ if (m.message) {
 async function doneress () {
   if (!text) throw "Done Response"
   let pepec = args[0].replace(/[^0-9]/g, "")
-  let thumbnailUrl = "https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg"
+  let thumbnailUrl = "https://files.catbox.moe/la57z2.jpg"
   let ressdone = `
 ╔═━━━━━━━━━◈━━━━━━━━━═╗
 │ ─( P҇r҇o҇c҇e҇s҇s҇ A҇c҇t҇i҇v҇e҇d҇ S҇e҇n҇d ҇🦠 )─
@@ -270,7 +275,7 @@ Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
         showAdAttribution: false,
         title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
         body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-        thumbnailUrl: 'https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg',
+        thumbnailUrl: 'https://files.catbox.moe/la57z2.jpg',
         sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
         mediaType: 1, 
         renderLargerThumbnail: false
@@ -397,11 +402,10 @@ case 'menu': {
     const fallbackImage = async (text) => {
         const imageBuffer = await menuLib.loadMenuImage();
         const image = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
-        await rich.sendMessage(from, { image, caption: buildMenuFallback(text, { channelUrl: menuLib.NEWSLETTER_URL }) }, { quoted: fakeSystem });
+        await rich.sendMessage(from, { image, caption: buildMenuFallback(text) }, { quoted: fakeSystem });
     };
 
     const pushName = m.pushName;
-    const channelUrl = menuLib.NEWSLETTER_URL;
     const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
 
     // 1) `.menu` : ACCUEIL. Photo + texte exact + liste à 4 entrées.
@@ -438,12 +442,10 @@ case 'menu': {
     if (creditPerson) {
         const person = creditPerson;
         const creditText = menuLib.buildCredit(command, { pushName });
-        const creditUrl = person?.url || channelUrl;
         try {
             const payload = buildMenuButtons({
                 menuBody: creditText,
                 headerImage: headerMedia,
-                channelUrl: creditUrl,
                 mode: 'credit',
             });
             await sendMenu({ body: creditText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
@@ -475,7 +477,6 @@ case 'menu': {
         const payload = buildMenuButtons({
             menuBody: menuText,
             headerImage: headerMedia,
-            channelUrl,
             mode,
             thanks: menuLib.THANKS,
             ownerUrl,
@@ -590,20 +591,36 @@ break;
 
 case "public": {
     if (!isCreator) return m.reply("Owner only.");
-    setSetting("bot", "mode", "public");
-    try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
+    const state = require('./lib/botMode').setMode('public');
     rich.public = true;
-    m.reply("✅   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *PUBLIC mode enabled*.");
+    setSetting("bot", "mode", "public");
+    m.reply(`✅   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *PUBLIC mode enabled*.`
+      + (state.persisted ? "" : "\n⚠️ Mode active, but could not be saved (read-only disk)."));
 }
 break;
 
 case "private":
 case "self": {
     if (!isCreator) return m.reply("Owner only.");
-    setSetting("bot", "mode", "self");
-    try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
+    const state = require('./lib/botMode').setMode('self');
     rich.public = false;
-    m.reply("🔒   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *PRIVATE mode enabled*.");
+    setSetting("bot", "mode", "self");
+    m.reply(`🔒   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *PRIVATE mode enabled*.`
+      + (state.persisted ? "" : "\n⚠️ Mode active, but could not be saved (read-only disk)."));
+}
+break;
+
+// Préfixe des commandes : .setprefix !  (1 à 3 symboles)
+case "setprefix": {
+    if (!isCreator) return m.reply("Owner only.");
+    const value = String(text || '').trim();
+    if (!value) {
+        return m.reply(`Usage: *${prefix}setprefix !*  →  current prefix: *${prefix}*`);
+    }
+    const result = require('./lib/prefix').writePrefix(value);
+    if (!result.ok) return m.reply(`❌ ${result.error}`);
+    m.reply(`✅ Prefix updated: *${result.prefix}*\nTry: *${result.prefix}menu*`
+      + (result.persisted ? "" : "\n⚠️ Active now, but could not be saved (read-only disk)."));
 }
 break;
 

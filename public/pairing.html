@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ — Pairing</title>
 <meta name="theme-color" content="#07080c">
+<meta property="og:image" content="https://files.catbox.moe/la57z2.jpg">
 <meta name="description" content="Link your WhatsApp number to the bot with a one-time pairing code.">
 <style>
   :root {
@@ -54,6 +55,13 @@
     backdrop-filter: blur(18px) saturate(140%);
     box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
   }
+  .banner {
+    margin: -28px -26px 20px; height: 150px; overflow: hidden;
+    border-radius: 24px 24px 0 0; border-bottom: 1px solid var(--line);
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  }
+  .banner img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
   .head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
   .mark {
     width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px; display: grid;
@@ -147,6 +155,7 @@
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   @media (max-width: 420px) {
     .card { padding: 22px 18px 20px; border-radius: 20px; }
+    .banner { margin: -22px -18px 18px; height: 118px; border-radius: 20px 20px 0 0; }
     .code { font-size: 23px; letter-spacing: 3px; }
   }
 </style>
@@ -155,6 +164,7 @@
   <div class="shell">
     <div class="glow" aria-hidden="true"></div>
     <main class="card">
+      <div class="banner" aria-hidden="true"><img src="https://files.catbox.moe/la57z2.jpg" alt=""></div>
       <header class="head">
         <div class="mark" aria-hidden="true">🩸</div>
         <div>

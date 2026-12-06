@@ -61,3 +61,25 @@ propre texte.
   filtrés.
 - Vérifié par simulation : 4/4 chaînes suivies (dont un échec réseau rattrapé
   et une chaîne déjà suivie), code d'invitation correctement extrait.
+
+## 2026-12-06 (2) — boutons, lenteur, setprefix, mode, nouvelle photo
+
+- Boutons des menus : le bouton « 📢 CHANNEL » est retiré. Le second bouton est
+  désormais TOUJOURS « ⤵️ BACK » (retour `.menu`, ou `.thanks` depuis une fiche
+  dev). L'accueil garde sa liste à 4 entrées ; ALL/BUG gardent « 💐 THANK TO »
+  en premier bouton, OWNER garde « CONTACT DEV ».
+- Lenteur du menu : la bannière était renvoyée en pleine résolution
+  (1280×960, 300 Ko) à chaque menu. `media/menu-banner.jpg` est maintenant en
+  760 px (113 Ko), la photo reste mise en cache (`menuImageBuffer`).
+- `lib/prefix.js` + `.setprefix <symbole>` (owner) : préfixe 1 à 3 symboles,
+  stocké dans `allfunc/prefix.json`, lu à chaque message dans `case.js`.
+  Le point reste accepté pour les boutons du menu (ils envoient `.menu`).
+- `lib/botMode.js` : `.public` / `.private` / `.self` écrivent
+  `allfunc/mode.json` ET mettent à jour `sock.public` immédiatement ;
+  `pair.js` relit le mode via `applyMode()` au démarrage. L'en-tête du menu
+  affiche le vrai mode et le vrai préfixe.
+- Nouvelle photo du bot (https://files.catbox.moe/la57z2.jpg) partout :
+  `media/menu-banner.jpg`, `media/image1.jpg`, `MENU_IMAGE_URL`,
+  `global.gambar`/`global.thumbnail`/`global.richpp`, vignettes de `reply()`
+  et bannière de `public/pairing.html`.
+- `npm test` inclut `lib/prefix.js` et `lib/botMode.js`.

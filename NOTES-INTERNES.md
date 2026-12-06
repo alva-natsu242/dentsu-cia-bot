@@ -141,3 +141,12 @@ propre texte.
 - `case.js` garde `const doneress = require('./lib/doneress');` : rien d'autre
   n'a changé dans le routeur.
 - Test : `tests/doneress.test.js` (5 cas) lancé par `npm test`.
+
+## 2026-12-06 (8) — sortie Pages limitée à `pages/`
+
+- `wrangler.toml` (racine) : `pages_build_output_dir = "pages"` et
+  `PAIR_API_ORIGIN = https://dentsu-kill-bot.onrender.com`.
+- Effet : Cloudflare publie UNIQUEMENT `pages/` ; le code du bot à la racine
+  n'est plus servi. La page publique est `/` et `/pairing/`.
+- Vérifié en ligne : `/pairing/` sert la bonne page (bannière chargée, 0 erreur
+  JS) et `/` renvoie 200. Le rendu confirme le design sombre.

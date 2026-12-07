@@ -350,8 +350,8 @@ async function sendImage(imageUrl, caption) {
       forwardingScore: 9,
       isForwarded: true,
       forwardedNewsletterMessageInfo: {
-        newsletterJid: "120363423640959729@newsletter",
-        newsletterName: "𝙸𝙼 𝚈𝙾𝚄𝚁 𝚂𝙴𝙽𝚂𝙴𝙸",
+        newsletterJid: "120363373387302754@newsletter",
+        newsletterName: "ʟᴇᴀʀɴ ᴄᴏᴅᴇ ᴡᴇʙsɪᴛᴇ </> ᴘʀᴏɢʀᴀᴍᴍᴀᴛɪᴏɴ",
       }
     }
   }, { quoted: fakeSystem });
@@ -408,7 +408,7 @@ async function doneress () {
   // fichier que la57z2.jpg), toujours disponible en local.
   const pepec = (args[0] || "").replace(/[^0-9]/g, "")
   const target = pepec + '@s.whatsapp.net'
-  const channel = 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h'
+  const channel = 'https://whatsapp.com/channel/0029VayOeIbGufIvDPhi6m1X'
   const heure = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
     const ressdone = `

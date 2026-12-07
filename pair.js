@@ -506,8 +506,15 @@ async function startpairing(nexusDevNumber) {
 
     // Le mode choisi par .public/.self est persiste dans allfunc/mode.json.
     // Avant, il valait toujours true : .self n'avait aucun effet au redemarrage.
-    // Mode relu depuis allfunc/mode.json (écrit par .public / .self).
-    require('./lib/botMode').applyMode(nexus);
+    nexus.public = (() => {
+        try {
+            const saved = JSON.parse(fs.readFileSync('./allfunc/mode.json', 'utf8'))
+            return saved.mode !== 'self'
+        } catch (_) {
+            return true
+        }
+    })()
+    console.log(chalk.cyan(`bot mode: ${nexus.public ? 'public' : 'self'}`))
 
     nexus.sendText = (jid, text, quoted = '', options) => nexus.sendMessage(jid, { text: text, ...options }, { quoted })
 

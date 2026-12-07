@@ -1,4 +1,3 @@
-
 require('./setting/config')
 const { 
   default: baileys, proto, jidNormalizedUser, generateWAMessage, 
@@ -60,9 +59,6 @@ const hangmanVisual = [
 ];
 const { getSetting, setSetting } = require("./Settings.js")
 const groupCache = new Map(); // Cache group metadata
-const cmdTools = require('./lib/cmdTools');
-const exif = require('./allfunc/exif.js')
-const menuLibOwner = '242053323191'
 
 module.exports = async (rich, m, chatUpdate, store) => {
 const { from } = m
@@ -82,22 +78,7 @@ const body = (
     m.mtype === "buttonsResponseMessage" ? m.message?.buttonsResponseMessage?.selectedButtonId :
     m.mtype === "listResponseMessage" ? m.message?.listResponseMessage?.singleSelectReply?.selectedRowId :
     m.mtype === "templateButtonReplyMessage" ? m.message?.templateButtonReplyMessage?.selectedId :
-    m.mtype === "interactiveResponseMessage" ? (() => {
-        // Reponse a un bouton interactif (liste a selection, quick_reply).
-        // paramsJson peut manquer : on retombe sur l'id, puis sur le texte.
-        const nf = m.msg?.nativeFlowResponseMessage ||
-            m.message?.interactiveResponseMessage?.nativeFlowResponseMessage;
-        const raw = nf?.paramsJson || nf?.body?.text;
-        if (typeof raw === "string") {
-            try {
-                const parsed = JSON.parse(raw);
-                return parsed?.id || parsed?.selectedId || parsed?.title || raw;
-            } catch {
-                return raw;
-            }
-        }
-        return nf?.name || m.text || "";
-    })() :
+    m.mtype === "interactiveResponseMessage" ? JSON.parse(m.msg?.nativeFlowResponseMessage?.paramsJson).id :
 
 
     m.mtype === "messageContextInfo" ? m.message?.buttonsResponseMessage?.selectedButtonId ||
@@ -131,16 +112,20 @@ const body = (
 
     ""
 );
-// Préfixe modifiable par .setprefix (allfunc/prefix.json).
-const prefixLib = require('./lib/prefix');
-const prefix = prefixLib.readPrefix();
+// Préfixe : lu dans allfunc/prefix.json (modifiable avec .setprefix).
+// Par défaut le point. Le point reste toujours accepté pour les boutons.
+const prefix = (() => {
+  try {
+    const saved = JSON.parse(fs.readFileSync('./allfunc/prefix.json', 'utf8'))
+    if (saved && typeof saved.prefix === 'string' && saved.prefix.trim()) return saved.prefix.trim()
+  } catch (_) {}
+  return '.'
+})()
+const usedPrefix = body.startsWith(prefix) ? prefix : (prefix !== '.' && body.startsWith('.') ? '.' : '')
 const owner = JSON.parse(fs.readFileSync('./allfunc/owner.json'))
 const Premium = JSON.parse(fs.readFileSync('./allfunc/premium.json'))
-// Les boutons du menu renvoient ".menu" : on accepte toujours le point en plus
-// du préfixe choisi, sinon un clic cesse de fonctionner après .setprefix.
-const usedPrefix = body.startsWith(prefix) ? prefix : (prefix !== '.' && body.startsWith('.') ? '.' : '');
 const isCmd = usedPrefix !== '';
-const args = isCmd ? body.slice(usedPrefix.length).trim().split(/ +/) : [];
+const args = body.slice(usedPrefix.length).trim().split(/ +/); // everything after the prefix
 const command = args.shift().toLowerCase(); // first word is the command
 const text = args.join(" ")
 const botNumber = await rich.decodeJid(rich.user.id)
@@ -174,16 +159,15 @@ const reply = async (text) => rich.sendMessage(m.chat, {
             contextInfo: {
                 mentionedJid: [sender],
                 externalAdReply: {
-                    title: "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞",
+                    title: "🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝",
                     body: pushname,
                     mediaUrl: "hi_word_tech",
                     sourceUrl: "https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h",
-                    thumbnailUrl: "https://files.catbox.moe/la57z2.jpg",
+                    thumbnailUrl: "https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg",
                     showAdAttribution: false
                 }
             }
         });
-  
 async function sendImage(imageUrl, caption) {
   rich.sendMessage(m.chat, {
     image: { url: imageUrl },
@@ -210,18 +194,12 @@ return `Usage : *${prefix+command}* ${teks}`
 
 let antilinkStatus = {};
 if (!global.banned) global.banned = {} // stores banned users JIDs
-// Un membre banni est totalement ignoré : aucune commande ne s'exécute.
-// Le propriétaire n'est jamais bloqué, même s'il figure par erreur au fichier.
-if (isCmd && !isCreator && cmdTools.isBanned(m.sender)) {
-    return;
-}
-
 if (getSetting(m.sender, "autobio", false)) {
-    rich.updateProfileStatus(`⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 est en ligne`).catch(_ => _)
+    rich.updateProfileStatus(`Dentsu Crash V17.84 est en ligne`).catch(_ => _)
 }
 
 if (isCmd)  {
-    console.log(chalk.black(chalk.bgWhite('[⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
+    console.log(chalk.black(chalk.bgWhite('[Dentsu Crash V17.84]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
 }
 
 if (getSetting(m.chat, "antilink", false) && m.isGroup) {
@@ -247,13 +225,47 @@ if (m.message) {
 
 //===============================================
   
-/*
- * `doneress` a été déplacée dans `lib/doneress.js` : elle est prête à être
- * appelée depuis n'importe quel case (aucune commande n'y est branchée).
- *
- *   await doneress({ rich, m, command, args, text });
- */
-const doneress = require('./lib/doneress');
+async function doneress () {
+  if (!text) throw new Error("Done Response")
+  let pepec = (args[0] || "").replace(/[^0-9]/g, "")
+  let thumbnailUrl = "https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg"
+  let ressdone = `
+╔═━━━━━━━━━◈━━━━━━━━━═╗
+│ ─( P҇r҇o҇c҇e҇s҇s҇ A҇c҇t҇i҇v҇e҇d҇ S҇e҇n҇d ҇🦠 )─
+│
+│⪼ T̶y̶p̶e̶ B̶u̶g̶ : *${command}*
+│⪼ V̶i̶c̶t̶i̶m̶s̶ : *${pepec}*
+╚═━━━━━━━━━◈━━━━━━━━━═╝
+Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
+` 
+  
+  await rich.sendMessage(m.chat, {
+    video: {
+      url: 'https://files.catbox.moe/mb7r76.mp4'
+    },
+    caption: ressdone,
+    gifPlayback: true, 
+    contextInfo: {
+      mentionedJid: [m.sender],
+      externalAdReply: {
+        showAdAttribution: false,
+        title: '🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝',
+        body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
+        thumbnailUrl: 'https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg',
+        sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
+        mediaType: 1, 
+        renderLargerThumbnail: false
+      },
+      forwardedNewsletterMessageInfo: {
+        newsletterJid: '120363423640959729@newsletter',
+        newsletterName: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
+        serverMessageId: -1
+      }
+    },
+    headerType: 4,
+    viewOnce: false
+  }, { quoted: m });
+}
 
 //============================================
 
@@ -262,20 +274,34 @@ switch(command) {
 case 'bug':
 case 'allmenu':
 case 'bugmenu':
-case 'ownermenu':
-case 'groupmenu':
-case 'thanks':
-case 'credit_varnox':
-case 'credit_cid':
-case 'credit_trashcore':
-case 'credit_limule':
 case 'menu': {
     const menuLib = require('./lib/menu');
-    const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback } = require('./lib/menuButtons');
-    const { generateWAMessageFromContent, prepareWAMessageMedia, proto } = require('./lib/baileys').loadBaileysSync();
+    const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
 
-    // Réaction immédiate : l'utilisateur voit que la commande est prise en compte.
+    // Réaction immédiate : l'utilisateur voit que la commande est prise en
+    // compte pendant que le menu se prépare (lecture de la chaîne incluse).
     rich.sendMessage(m.chat, { react: { text: '🦠', key: m.key } }).catch(() => {});
+
+    // 1) L'en-tête est FIXE : il est toujours affiché, même si la chaîne est
+    //    injoignable ou vide. Aucune commande ne peut le faire disparaître.
+    // 2) Les COMMANDES viennent de la chaîne WhatsApp. `.bugmenu` n'affiche
+    //    que la section BUG ; `.allmenu` / `.bug` affichent tout.
+    let commandsText = '';
+    try {
+        commandsText = await menuLib.fetchCommandsFromChannel(rich, { count: 5 });
+    } catch (e) {
+        console.log('menu: lecture chaîne impossible -', e?.message || e);
+    }
+    if (command === 'bugmenu') {
+        commandsText = menuLib.extractSection(commandsText, 'bug') || commandsText;
+    }
+
+    const composed = menuLib.composeMenu({
+        pushName: m.pushName,
+        isPublic: rich.public,
+        connected: true,
+        commandsText,
+    });
 
     const fakeSystem = {
         key: {
@@ -285,195 +311,61 @@ case 'menu': {
             participant: "0@s.whatsapp.net"
         },
         message: {
-            conversation: "🛒 99999999 articles                       ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞"
+            conversation: "🛒 99999999 articles                       DentsuCrash"
         }
     };
 
-    // Prépare la photo d'en-tête : on garde le message média COMPLET.
-    const headerMedia = await (async () => {
+    // 3) Un seul message : la photo du bot, le menu complet et les DEUX
+    //    boutons. Si WhatsApp refuse le message interactif, on renvoie une
+    //    image + légende : jamais de bulle vide.
+    const image = "https://jpcdn.it/img/dcc687389e919648b33afb64dbdcdbbf.jpg";
+    const sendInteractive = async () => {
+        const { generateWAMessageFromContent, prepareWAMessageMedia } = require('./lib/baileys').loadBaileysSync();
+        let headerImage = null;
         try {
-            const imageBuffer = await menuLib.loadMenuImage();
-            const imageContent = imageBuffer ? { image: imageBuffer } : { image: { url: menuLib.MENU_IMAGE_URL } };
-            const media = await prepareWAMessageMedia(imageContent, { upload: rich.waUploadToServer });
-            if (!media?.imageMessage) {
-                console.log('menu: aucun imageMessage renvoyé par prepareWAMessageMedia');
-                return null;
-            }
-            console.log(`menu: photo prête (${media.imageMessage.fileLength || '?'} octets)`);
-            return media;
+            const media = await prepareWAMessageMedia({ image: { url: image } }, { upload: rich.waUploadToServer });
+            headerImage = media?.imageMessage ? media : null;
         } catch (e) {
-            console.log('menu: photo indisponible -', e?.message || e);
-            return null;
+            console.log('menu: image en-tête indisponible -', e?.message || e);
         }
-    })();
-
-    /*
-     * Envoi du menu interactif.
-     *
-     * Motif repris de `richstore/oke.js`, qui fonctionne dans ce dépôt :
-     * proto.Message.InteractiveMessage.create avec l'en-tête qui porte le
-     * média COMPLET, dans un viewOnceMessage, et l'option `upload` passée à
-     * generateWAMessageFromContent.
-     */
-    const buildInteractive = ({ body, buttons }) => proto.Message.InteractiveMessage.create({
-        body: proto.Message.InteractiveMessage.Body.create({ text: body }),
-        // Pas de pied de page dans les menus (demandé par l'utilisateur).
-        header: headerMedia
-            ? proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: true, ...headerMedia })
-            : proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: false }),
-        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({ buttons }),
-    });
-
-    const relay = async (content) => {
-        const msg = generateWAMessageFromContent(from, content, {
-            userJid: rich.user?.id,
-            quoted: fakeSystem,
-            upload: rich.waUploadToServer,
-        });
-        await rich.relayMessage(from, msg.message, { messageId: msg.key.id });
-        return msg;
-    };
-
-    /*
-     * Envoi du menu, en deux formes.
-     *
-     * `viewOnceMessage` déclare le message comme média à vue unique : certains
-     * clients en déduisent qu'il n'y a pas d'en-tête média et n'affichent donc
-     * jamais la photo. On essaie d'abord la forme directe (sans enveloppe),
-     * qui laisse l'en-tête visible, puis la forme enveloppée en secours.
-     */
-    const sendMenu = async ({ body, buttons }) => {
-        const interactive = buildInteractive({ body, buttons });
-        try {
-            return await relay({
-                messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-                interactiveMessage: interactive,
-            });
-        } catch (e) {
-            console.log('menu: forme directe refusee, essai viewOnce -', e?.message || e);
-            return await relay({
-                viewOnceMessage: {
-                    message: {
-                        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-                        interactiveMessage: interactive,
-                    },
+        const { interactiveMessage } = buildMenuButtons({ menuBody: composed.text, headerImage });
+        const msg = generateWAMessageFromContent(from, {
+            viewOnceMessage: {
+                message: {
+                    messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                    interactiveMessage,
                 },
-            });
-        }
+            },
+        }, { userJid: rich.user?.id, quoted: fakeSystem });
+        await rich.relayMessage(from, msg.message, { messageId: msg.key.id });
+        return true;
     };
-
-    // Repli texte : la photo part en légende, on ne perd jamais le contenu.
-    const fallbackImage = async (text) => {
-        const imageBuffer = await menuLib.loadMenuImage();
-        const image = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
-        await rich.sendMessage(from, { image, caption: buildMenuFallback(text) }, { quoted: fakeSystem });
-    };
-
-    const pushName = m.pushName;
-    const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
-
-    // 1) `.menu` : ACCUEIL. Photo + texte exact + liste à 4 entrées.
-    if (command === 'menu') {
-        const intro = menuLib.buildIntro();
-        const payload = buildIntroButtons({ introBody: intro, headerImage: headerMedia });
-        try {
-            await sendMenu({ body: intro, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
-        } catch (e) {
-            console.log('menu: accueil refusé, repli image + légende -', e?.message || e);
-            const imageBuffer = await menuLib.loadMenuImage();
-            const image = imageBuffer ? { image: imageBuffer } : { url: menuLib.MENU_IMAGE_URL };
-            await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
-        }
-        break;
-    }
-
-    // 2) `.thanks` : la page de remerciements.
-    if (command === 'thanks') {
-        const thanksText = menuLib.buildThanks({ pushName });
-        try {
-            // Page THANK TO : liste des noms + retour accueil + contact dev.
-            const payload = buildMenuButtons({
-                menuBody: thanksText,
-                headerImage: headerMedia,
-                mode: 'thanks',
-                thanks: menuLib.THANKS,
-                ownerUrl,
-            });
-            await sendMenu({ body: thanksText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
-        } catch (e) {
-            console.log('menu: thanks refusé, repli image + légende -', e?.message || e);
-            await fallbackImage(thanksText);
-        }
-        break;
-    }
-
-    // 3) Fiche d'un développeur remercié : chaque nom de la liste THANK TO
-    //    envoie son propre id (`.credit_varnox`, `.credit_cid`…). On répond
-    //    avec SON texte exact et un bouton vers la chaîne.
-    const creditPerson = command.startsWith('credit_') ? menuLib.findCredit(command) : null;
-    if (creditPerson) {
-        const person = creditPerson;
-        const creditText = menuLib.buildCredit(command, { pushName });
-        try {
-            const payload = buildMenuButtons({
-                menuBody: creditText,
-                headerImage: headerMedia,
-                mode: 'credit',
-            });
-            await sendMenu({ body: creditText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
-        } catch (e) {
-            console.log('menu: fiche refusee, repli image + legende -', e?.message || e);
-            await fallbackImage(creditText);
-        }
-        break;
-    }
-
-    // 4) Les quatre sous-menus : texte fixe, jamais reconstruit.
-    let menuText = '';
-    let mode = 'all';
-    if (command === 'bugmenu' || command === 'bug') {
-        menuText = menuLib.buildBugMenu({ pushName });
-        mode = 'bug';
-    } else if (command === 'ownermenu') {
-        menuText = menuLib.buildOwnerMenu({ pushName });
-        mode = 'owner';
-    } else if (command === 'groupmenu') {
-        menuText = menuLib.buildGroupMenu({ pushName });
-        mode = 'group';
-    } else {
-        menuText = menuLib.buildAllMenu({ pushName });
-        mode = 'all';
-    }
 
     try {
-        const payload = buildMenuButtons({
-            menuBody: menuText,
-            headerImage: headerMedia,
-            mode,
-            thanks: menuLib.THANKS,
-            ownerUrl,
-        });
-        await sendMenu({ body: menuText, buttons: payload.interactiveMessage.nativeFlowMessage.buttons });
+        await sendInteractive();
     } catch (e) {
-        console.log('menu: menu refusé, repli image + légende -', e?.message || e);
-        await fallbackImage(menuText);
+        console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
+        await rich.sendMessage(from, {
+            image: { url: image },
+            caption: buildMenuFallback(composed.text),
+        }, { quoted: fakeSystem });
     }
 }
 break;
 
 // 🔹 Anti-Link
 case "antilink": {
-    if (!isAdmins && !isCreator) return m.reply("Only admins can turn the anti-link on or off.");
-    if (!args[0]) return m.reply("Usage: .antilink on/off");
-    if (!m.isGroup) return m.reply("This command only works in groups.");
+    if (!isAdmins && !isCreator) return m.reply("Seuls les administrateurs peuvent activer/désactiver l'anti-lien.");
+    if (!args[0]) return m.reply("Utilisation : .antilink on/off");
+    if (!m.isGroup) return m.reply("Cette commande fonctionne uniquement dans les groupes.");
 
     if (args[0].toLowerCase() === "on") {
         setSetting(m.chat, "antilink", true);
-        m.reply("🛡️ Anti-link enabled for this group.");
+        m.reply("🛡️ Anti-lien activé pour ce groupe.");
     } else if (args[0].toLowerCase() === "off") {
         setSetting(m.chat, "antilink", false);
-        m.reply("🚫 Anti-link disabled for this group.");
-    } else m.reply("Usage: .antilink on/off");
+        m.reply("🚫 Anti-lien désactivé pour ce groupe.");
+    } else m.reply("Utilisation : .antilink on/off");
 }
 break;
 
@@ -483,15 +375,15 @@ case "connect":
 case "bot": 
 case "pair": {
 await rich.sendMessage(m.chat, {react: {text: '🦠', key: m.key}})  
-  if (!q) return reply(`*Unsupported format.*
-Format: .bot 242xxxxxxx`);
+  if (!q) return reply(`*Format non supporté.*
+Format : .bot 242xxxxxxx`);
 
   const target = text.split("|")[0];
   const sjid = m.mentionedJid[0] ? m.mentionedJid[0] : m.quoted ? m.quoted.sender : target.replace(/[^0-9]/g,'') + "@s.whatsapp.net";
 
   var contactInfo = await rich.onWhatsApp(sjid);
   if (contactInfo.length === 0) {
-    return reply("This number is not registered on WhatsApp.");
+    return reply("Ce numéro n'est pas enregistré sur WhatsApp.");
   }
 
   const startpairing = require('./pair.js'); // déjà en cache après le 1er appel
@@ -506,30 +398,30 @@ Format: .bot 242xxxxxxx`);
 
   // Send the instructions next
   const instructions = `
-*[🖇️ Pairing code generated]*
+*[🖇️ Code de connexion généré]*
 
 \`Enter this code to connect\`
 
 🔥 Code : ${cuObj.code}
 
-  ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0`;
+  Dentsu Crash - V17.84`;
 
   await rich.sendMessage(from, { text: instructions }, { quoted: m });
   }
 break;
 
 case 'photoai': {
-    if (!text) return reply(`Example: ${prefix + command} sunset over the ocean`);
+    if (!text) return reply(`Exemple : ${prefix + command} coucher de soleil sur l'océan`);
     try {
         const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(text)}?width=512&height=512&nologo=true`;
         await rich.sendMessage(m.chat, { image: { url }, caption: `🎨 *Photo AI*\nPrompt: ${text}` }, { quoted: m });
-    } catch (e) { reply(`Photo AI error: ${e.message}`); }
+    } catch (e) { reply(`Photo AI Error: ${e.message}`); }
 }
 break;
 
 case 'addown':
 case 'addprem': {
-    if (!isCreator) return reply("Sorry, only the owner can use this command.");
+    if (!isCreator) return reply("Désolé, seul le propriétaire peut utiliser cette commande.");
     const user = m.mentionedJid[0] || m.quoted?.sender || text.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     // .addown alimente owner.json, .addprem alimente premium.json : deux droits distincts.
     const file = command === 'addown' ? './allfunc/owner.json' : './allfunc/premium.json';
@@ -538,23 +430,23 @@ case 'addprem': {
     if (!sudo.includes(num)) {
         sudo.push(num);
         fs.writeFileSync(file, JSON.stringify(sudo, null, 2));
-        reply(`*✅ @${num} was added to the ${command === 'addown' ? 'owner' : 'premium'} list!*`);
+        reply(`*✅ @${num} a été ajouté à la liste ${command === 'addown' ? 'owner' : 'premium'} !*`);
     } else {
-        reply(`⚠️ @${num} is already on the list!`);
+        reply(`⚠️ @${num} est déjà dans la liste !`);
     }
 }
 break;
 
 case 'delown':
 case 'delprem': {
-    if (!isCreator) return reply("Sorry, only the owner can use this command.");
+    if (!isCreator) return reply("Désolé, seul le propriétaire peut utiliser cette commande.");
     const user = m.mentionedJid[0] || m.quoted?.sender || text.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     const file = command === 'delown' ? './allfunc/owner.json' : './allfunc/premium.json';
     let sudo = JSON.parse(fs.readFileSync(file));
     const num = user.replace('@s.whatsapp.net', '');
     sudo = sudo.filter(v => v !== num);
     fs.writeFileSync(file, JSON.stringify(sudo, null, 2));
-    reply(`*✅ @${num} was removed from the ${command === 'delown' ? 'owner' : 'premium'} list!*`);
+    reply(`*✅ @${num} a été retiré de la liste ${command === 'delown' ? 'owner' : 'premium'} !*`);
 }
 break;
 
@@ -562,37 +454,36 @@ break;
 // public ou privé 
 
 case "public": {
-    if (!isCreator) return m.reply("Owner only.");
-    const state = require('./lib/botMode').setMode('public');
-    rich.public = true;
+    if (!isCreator) return m.reply("Réservé au propriétaire.");
     setSetting("bot", "mode", "public");
-    m.reply(`✅   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *PUBLIC mode enabled*.`
-      + (state.persisted ? "" : "\n⚠️ Mode active, but could not be saved (read-only disk)."));
+    try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
+    rich.public = true;
+    m.reply("✅   Dentsu Crash - V17.84 *Mode PUBLIC activé*.");
 }
 break;
 
 case "private":
 case "self": {
-    if (!isCreator) return m.reply("Owner only.");
-    const state = require('./lib/botMode').setMode('self');
-    rich.public = false;
+    if (!isCreator) return m.reply("Réservé au propriétaire.");
     setSetting("bot", "mode", "self");
-    m.reply(`🔒   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *PRIVATE mode enabled*.`
-      + (state.persisted ? "" : "\n⚠️ Mode active, but could not be saved (read-only disk)."));
+    try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
+    rich.public = false;
+    m.reply("🔒   Dentsu Crash - V17.84 *Mode PRIVÉ activé*.");
 }
 break;
 
 // Préfixe des commandes : .setprefix !  (1 à 3 symboles)
 case "setprefix": {
-    if (!isCreator) return m.reply("Owner only.");
-    const value = String(text || '').trim();
-    if (!value) {
-        return m.reply(`Usage: *${prefix}setprefix !*  →  current prefix: *${prefix}*`);
+    if (!isCreator) return m.reply("Réservé au propriétaire.");
+    const value = (args[0] || '').trim();
+    if (!value) return m.reply(`Usage : *${prefix}setprefix !*\nPréfixe actuel : *${prefix}*`);
+    if (!/^[^\w\s]{1,3}$/.test(value)) return m.reply("Le préfixe doit faire 1 à 3 symboles (ex : ! # $ /).");
+    try {
+        fs.writeFileSync('./allfunc/prefix.json', JSON.stringify({ prefix: value }, null, 2));
+    } catch (e) {
+        return m.reply(`Impossible d'enregistrer le préfixe : ${e.message}`);
     }
-    const result = require('./lib/prefix').writePrefix(value);
-    if (!result.ok) return m.reply(`❌ ${result.error}`);
-    m.reply(`✅ Prefix updated: *${result.prefix}*\nTry: *${result.prefix}menu*`
-      + (result.persisted ? "" : "\n⚠️ Active now, but could not be saved (read-only disk)."));
+    m.reply(`✅ Préfixe changé : *${value}*\nRedémarre le bot pour l'appliquer partout (les boutons gardent le point).`);
 }
 break;
 
@@ -600,7 +491,7 @@ break;
 
 case "tag": 
 case "hidetag": {
-  if (!isCreator) return reply("Owner only.");
+  if (!isCreator) return reply("Réservé au propriétaire.");
   const groupMetadata = await rich.groupMetadata(m.chat);
   const participants = groupMetadata.participants;
   
@@ -615,8 +506,8 @@ break;
 
 case "cekidch": 
 case 'idch': {
-if (!text) return reply("Example: .idch channel_link")
-if (!text.includes("https://whatsapp.com/channel/")) return reply("Invalid channel link.")
+if (!text) return reply("Exemple : .idch lien_chaine")
+if (!text.includes("https://whatsapp.com/channel/")) return reply("Lien de chaîne invalide.")
 let result = text.split('https://whatsapp.com/channel/')[1]
 let res = await rich.newsletterMetadata("invite", result)
 let teks = `
@@ -646,138 +537,7 @@ case "logo": {
 }
 break;
 
-    // 🔹 Commandes owner : ban / unban
-case 'ban': {
-    if (!isCreator) return reply("Owner only.");
-    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Example: .ban @member (or quote their message)");
-    if (cmdTools.digitsOnly(target) === cmdTools.digitsOnly(botNumber)) return reply("Not possible: that is the bot.");
-    const state = cmdTools.banUser(target);
-    if (state === 'already') return reply(`⚠️ @${cmdTools.digitsOnly(target)} is already banned.`);
-    // Le banni ne déclenche plus aucune commande (voir le contrôle en tête).
-    reply(`🚫 @${cmdTools.digitsOnly(target)} was *banned*.`);
-    if (m.isGroup && isBotAdmins) {
-        await rich.groupParticipantsUpdate(m.chat, [target], "remove").catch(() => {});
-    }
-}
-break;
-
-case 'unban': {
-    if (!isCreator) return reply("Owner only.");
-    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Example: .unban @member");
-    const state = cmdTools.unbanUser(target);
-    if (state === 'absent') return reply(`⚠️ @${cmdTools.digitsOnly(target)} was not banned.`);
-    reply(`✅ @${cmdTools.digitsOnly(target)} was *unbanned*.`);
-}
-break;
-
-case 'block': {
-    if (!isCreator) return reply("Owner only.");
-    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Example: .block 242xxxxxxx");
-    try {
-        await rich.updateBlockStatus(target, "block");
-        reply(`⛔ ${cmdTools.digitsOnly(target)} is *blocked*.`);
-    } catch (e) {
-        reply(`Block failed: ${e.message}`);
-    }
-}
-break;
-
-case 'unblock': {
-    if (!isCreator) return reply("Owner only.");
-    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    if (!target) return reply("Example: .unblock 242xxxxxxx");
-    try {
-        await rich.updateBlockStatus(target, "unblock");
-        reply(`✅ ${cmdTools.digitsOnly(target)} is *unblocked*.`);
-    } catch (e) {
-        reply(`Unblock failed: ${e.message}`);
-    }
-}
-break;
-
-// 🔹 Commandes groupe : open / close / mute / dev / hijack / stiker
-case 'open':
-case 'close': {
-    if (!m.isGroup) return reply("This command only works in a group.");
-    if (!isAdmins && !isCreator) return reply("Admins only.");
-    if (!isBotAdmins) return reply("The bot must be an admin to do that.");
-    try {
-        await rich.groupSettingUpdate(m.chat, command === 'open' ? "not_announcement" : "announcement");
-        reply(command === 'open' ? "🔓 Group *opened*: everyone can send messages." : "🔒 Group *closed*: only admins can send messages.");
-    } catch (e) {
-        reply(`Could not update the group: ${e.message}`);
-    }
-}
-break;
-
-case 'mute': {
-    if (!m.isGroup) return reply("This command only works in a group.");
-    if (!isAdmins && !isCreator) return reply("Admins only.");
-    if (!isBotAdmins) return reply("The bot must be an admin to do that.");
-    // `.mute` ferme le groupe : seuls les admins peuvent écrire.
-    try {
-        await rich.groupSettingUpdate(m.chat, "announcement");
-        reply("🔇 Group *closed*: only admins can send messages.");
-    } catch (e) {
-        reply(`Could not close the group: ${e.message}`);
-    }
-}
-break;
-
-case 'dev': {
-    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    const dev = target || `${menuLibOwner}@s.whatsapp.net`;
-    const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:Developer\nTEL;type=CELL;type=VOICE;waid=+${cmdTools.digitsOnly(dev)}:+${cmdTools.digitsOnly(dev)}\nEND:VCARD`;
-    await rich.sendMessage(m.chat, { contacts: { displayName: "Developer", contacts: [{ vcard }] } }, { quoted: m });
-}
-break;
-
-case 'hijack': {
-    if (!m.isGroup) return reply("This command only works in a group.");
-    if (!isAdmins && !isCreator) return reply("Admins only.");
-    if (!isBotAdmins) return reply("The bot must be an admin to do that.");
-    // « Hijack » = prendre la main sur le groupe : on retire tous les autres
-    // admins (sauf le bot et l'auteur de la commande), puis on se nomme admin.
-    const target = cmdTools.resolveTarget({ text, mentionedJid: m.mentionedJid, quotedSender: m.quoted?.sender });
-    const keep = [cmdTools.digitsOnly(botNumber), cmdTools.digitsOnly(sender)];
-    if (target) keep.push(cmdTools.digitsOnly(target));
-    const victims = (participants || []).filter((p) => {
-        const id = cmdTools.digitsOnly(p.id);
-        const admin = p.admin === "admin" || p.admin === "superadmin";
-        return admin && !keep.includes(id);
-    });
-    if (!victims.length) return reply("No other admin to remove.");
-    for (const victim of victims) {
-        await rich.groupParticipantsUpdate(m.chat, [victim.id], "demote").catch(() => {});
-        await sleep(400);
-    }
-    reply(`👑 *Hijack*: ${victims.length} admin(s) removed. You are in control now.`);
-}
-break;
-
-case 'stiker':
-case 'sticker': {
-    const quotedMedia = m.quoted ? m.quoted : null;
-    const isImage = quotedMedia && /image/.test(quotedMedia.mtype || "");
-    const isVideo = quotedMedia && /video/.test(quotedMedia.mtype || "");
-    if (!isImage && !isVideo) return reply("Quote an image or a video with .stiker");
-    try {
-        await rich.sendMessage(m.chat, { react: { text: "🎨", key: m.key } }).catch(() => {});
-        const buffer = await quotedMedia.download();
-        const webp = isVideo
-            ? await exif.videoToWebp(buffer)
-            : await exif.imageToWebp(buffer);
-        const withExif = await exif.addExif(webp, "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞", "Natsu Tech");
-        await rich.sendMessage(m.chat, { sticker: withExif }, { quoted: m });
-    } catch (e) {
-        reply(`Sticker failed: ${e.message}`);
-    }
-}
-break;
-
+    
     // 🔹 Owner case
 case 'owner': {
    let vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:My Owner\nTEL;type=CELL;type=VOICE;waid=+242053323191:+242053323191\nEND:VCARD`
@@ -786,7 +546,7 @@ case 'owner': {
 break;
 
     // 🔹 Bug
-
+    
 // 🔹  commencement de tout =====================
 
 

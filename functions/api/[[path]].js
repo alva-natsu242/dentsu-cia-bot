@@ -43,7 +43,7 @@ export const onRequest = async (context) => {
   const target = `${origin(env)}/api/${rest}${url.search}`;
 
   const headers = new Headers();
-  const pass = ["content-type", "x-pair-secret", "accept", "user-agent"];
+  const pass = ["content-type", "x-pair-secret", "authorization", "accept", "user-agent"];
   for (const name of pass) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);

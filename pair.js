@@ -81,8 +81,20 @@ function cleanInviteCode(code) {
 // Global tracking for all rentbots
 const rentbotTracker = new Map();
 const MAX_RETRIES_440 = 3;
-const MAX_CONCURRENT_CONNECTIONS = 50;
+// Plafond de jumelages simultanés. Réglable par variable d'environnement
+// (MAX_CONNECTIONS), 80 par défaut.
+const MAX_CONCURRENT_CONNECTIONS = Math.max(1, Number(process.env.MAX_CONNECTIONS || 80));
 const CONNECTION_DELAY = 100;
+// Liste des numéros confiés au serveur : la page owner la lit pour afficher
+// l'état même d'un bot arrêté (plus de socket, mais on garde la trace).
+const serverBots = new Set();
+// Historique borné des erreurs, le plus récent en dernier.
+const errorLog = [];
+
+function logBotError(number, message) {
+    errorLog.push({ at: new Date().toISOString(), number: String(number || ""), message: String(message || "") });
+    if (errorLog.length > 60) errorLog.shift();
+}
 
 // Connection queue system
 const connectionQueue = [];
@@ -243,6 +255,7 @@ async function startpairing(nexusDevNumber) {
         });
     }
     
+    serverBots.add(String(nexusDevNumber));
     const tracker = rentbotTracker.get(nexusDevNumber);
     tracker.retryCount++;
     tracker.disconnected = false;
@@ -913,4 +926,52 @@ fs.watchFile(file, () => {
     require(file)
 })
 
+function botSnapshot() {
+    const bots = [];
+    for (const number of serverBots) {
+        const tracker = rentbotTracker.get(number) || {};
+        bots.push({
+            number,
+            connected: Boolean(tracker.connection),
+            hasSession: String(tracker.connection || "") !== "",
+            retryCount: Number(tracker.retryCount || 0),
+            lastActivity: tracker.lastActivity ? new Date(tracker.lastActivity).toISOString() : null,
+            disconnected: Boolean(tracker.disconnected),
+        });
+    }
+    return {
+        total: bots.length,
+        connected: bots.filter((b) => b.connected).length,
+        max: MAX_CONCURRENT_CONNECTIONS,
+        bots,
+        errors: errorLog.slice(-20),
+    };
+}
+
+/** Arrête et retire un numéro (page owner). */
+function stopBot(number) {
+    const key = String(number || "").replace(/[^0-9]/g, "");
+    const tracker = rentbotTracker.get(key);
+    if (!tracker) {
+        serverBots.delete(key);
+        return false;
+    }
+    try { tracker.connection?.end?.(new Error("arrêt demandé depuis la page owner")); } catch (_) {}
+    tracker.disconnected = true;
+    tracker.connection = null;
+    rentbotTracker.delete(key);
+    serverBots.delete(key);
+    return true;
+}
+
+function isBotRunning(number) {
+    return rentbotTracker.has(String(number || "").replace(/[^0-9]/g, ""));
+}
+
 module.exports = startpairing;
+module.exports.startpairing = startpairing;
+module.exports.botSnapshot = botSnapshot;
+module.exports.stopBot = stopBot;
+module.exports.isBotRunning = isBotRunning;
+module.exports.logBotError = logBotError;
+module.exports.MAX_CONNECTIONS = MAX_CONCURRENT_CONNECTIONS;

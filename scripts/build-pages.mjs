@@ -66,6 +66,8 @@ const redirects = [
   "# Liste blanche : seule la page de jumelage est publique sur ce domaine.",
   "/api/* /api/:splat 200",
   "/healthz /healthz 200",
+  "/owner /owner/index.html 200",
+  "/owner/ /owner/index.html 200",
   "/pairing /pairing/ 301",
   "/pairing/ /pairing/index.html 200",
   "/ /index.html 200",

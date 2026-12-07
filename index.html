@@ -159,10 +159,23 @@
     .banner { margin: -22px -18px 18px; height: 118px; border-radius: 20px 20px 0 0; }
     .code { font-size: 23px; letter-spacing: 3px; }
   }
+
+  /* Bouton owner, dans le coin haut droit : discret mais toujours accessible. */
+  .owner-link {
+    position: fixed; top: 14px; right: 14px; z-index: 50;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 12px; border-radius: 11px; text-decoration: none;
+    font: 11px/1 var(--mono); letter-spacing: .9px; text-transform: uppercase;
+    color: var(--muted); background: rgba(10, 12, 20, .72);
+    border: 1px solid var(--line); backdrop-filter: blur(10px);
+    transition: color .15s, border-color .15s, transform .12s;
+  }
+  .owner-link:hover { color: var(--text); border-color: rgba(255, 59, 92, .5); transform: translateY(-1px); }
 </style>
 </head>
 <body>
-  <div class="shell">
+    <a class="owner-link" href="/owner" title="Owner only">⚙ Owner</a>
+<div class="shell">
     <div class="glow" aria-hidden="true"></div>
     <main class="card">
       <div class="banner" aria-hidden="true"><img src="banner.jpg" alt="" onerror="this.src='https://files.catbox.moe/la57z2.jpg'"></div>

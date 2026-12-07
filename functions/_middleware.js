@@ -21,6 +21,9 @@ const ALLOWED_EXACT = new Set([
   "/404.html",
   "/favicon.ico",
   "/healthz",
+  "/owner",
+  "/owner/",
+  "/owner/index.html",
   "/robots.txt",
 ]);
 

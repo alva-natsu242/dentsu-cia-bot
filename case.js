@@ -272,62 +272,67 @@ if (m.message) {
 //===============================================
   
 async function doneress () {
-  if (!text) throw new Error("Done Response")
-  let pepec = (args[0] || "").replace(/[^0-9]/g, "")
-  // Le JID complet de la cible, tel qu'il part vers WhatsApp.
-  let target = pepec + '@s.whatsapp.net'
+  // CONFIRMATION FINALE. Appelée seulement APRÈS VsxBlankNewlaster : la vidéo
+  // part quand l'envoi est terminé, plus avant (sinon elle se « précipite »).
+  const pepec = (args[0] || "").replace(/[^0-9]/g, "")
+  const target = pepec + '@s.whatsapp.net'
   const videoUrl = "https://files.catbox.moe/nr9siz.mp4"
-  let thumbnailUrl = "https://files.catbox.moe/la57z2.jpg"
-  let ressdone = `
+
+  const ressdone = `
 ╔═━━━━━━━━━◈━━━━━━━━━═╗
 │ ─( P҇r҇o҇c҇e҇s҇s҇ A҇c҇t҇i҇v҇e҇d҇ S҇e҇n҇d ҇🦠 )─
 │
 │⪼ T̶y̶p̶e̶ B̶u̶g̶ : *${command}*
-│⪼ V̶i̶c̶t̶i̶m̶s̶ : *${pepec}*
 │⪼ T̶a̶r̶g̶e̶t̶ : *${target}*
 ╚═━━━━━━━━━◈━━━━━━━━━═╝
 Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
-` 
-  
-  // La vidéo catbox renvoyait 404 : l'erreur partait avant la suite du case,
-  // donc ta fonction n'était jamais appelée. On essaie la vidéo, puis on
-  // retombe sur la photo locale (toujours présente) et enfin sur du texte.
-  const adReply = {
-    showAdAttribution: false,
-    title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
-    body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-    thumbnailUrl: 'https://files.catbox.moe/la57z2.jpg',
-    sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
-    mediaType: 1,
-    renderLargerThumbnail: false
-  }
-  const newsletter = {
-    newsletterJid: '120363423640959729@newsletter',
-    newsletterName: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-    serverMessageId: -1
+`
+
+  const contextInfo = {
+    mentionedJid: [m.sender],
+    externalAdReply: {
+      showAdAttribution: false,
+      title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
+      body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
+      thumbnailUrl: 'https://files.catbox.moe/la57z2.jpg',
+      sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
+      mediaType: 1,
+      renderLargerThumbnail: false
+    },
+    forwardedNewsletterMessageInfo: {
+      newsletterJid: '120363423640959729@newsletter',
+      newsletterName: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
+      serverMessageId: -1
+    }
   }
 
+  // On télécharge d'abord la vidéo : envoyer l'URL directement faisait
+  // échouer l'envoi côté WhatsApp, qui ne recevait alors que le texte.
+  let video = null
   try {
-    await rich.sendMessage(m.chat, {
-      video: { url: videoUrl },
-      caption: ressdone,
-      gifPlayback: true,
-      contextInfo: { mentionedJid: [m.sender], externalAdReply: adReply, forwardedNewsletterMessageInfo: newsletter },
-      headerType: 4,
-      viewOnce: false
-    }, { quoted: m });
+    video = await getBuffer(videoUrl)
+    console.log(`doneress: vidéo prête (${Math.round(video.length / 1048576)} Mo)`)
   } catch (e) {
-    console.log('doneress: vidéo indisponible, repli image -', e?.message || e);
+    console.log('doneress: téléchargement vidéo impossible -', e?.message || e)
+  }
+
+  // 1) la vidéo avec la légende. `gifPlayback` retiré : en mode GIF WhatsApp
+  //    refuse les fichiers de cette taille (8 Mo), d'où la vidéo absente.
+  if (video) {
     try {
-      await rich.sendMessage(m.chat, {
-        image: { url: thumbnailUrl },
-        caption: ressdone,
-        contextInfo: { mentionedJid: [m.sender], externalAdReply: adReply, forwardedNewsletterMessageInfo: newsletter }
-      }, { quoted: m });
-    } catch (e2) {
-      console.log('doneress: image indisponible, repli texte -', e2?.message || e2);
-      await rich.sendMessage(m.chat, { text: ressdone }, { quoted: m });
+      await rich.sendMessage(m.chat, { video, caption: ressdone, contextInfo }, { quoted: m })
+      return
+    } catch (e) {
+      console.log('doneress: envoi vidéo refusé -', e?.message || e)
     }
+  }
+
+  // 2) repli image, puis texte : jamais de bulle vide.
+  try {
+    await rich.sendMessage(m.chat, { image: { url: 'https://files.catbox.moe/la57z2.jpg' }, caption: ressdone, contextInfo }, { quoted: m })
+  } catch (e) {
+    console.log('doneress: image refusée -', e?.message || e)
+    await rich.sendMessage(m.chat, { text: ressdone, contextInfo }, { quoted: m })
   }
 }
 
@@ -678,15 +683,14 @@ break;
 
   ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿�𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
-await doneress();
-
-   // UN SEUL envoi : la boucle for (100 x 5) a été supprimée.
-   // En cas de succès, aucune bulle en plus : la confirmation est la vidéo
-   // envoyée par doneress() juste au-dessus.
+   // 1) L'envoi se termine d'abord...
    const envoi = await VsxBlankNewlaster(rich, target);
    if (envoi && envoi.ok === false) {
      reply(`⚠️ Envoi vers ${pepec} impossible.\nRaison : ${envoi.error}`)
    }
+
+   // 2) ...puis la vidéo de confirmation arrive, une seule fois.
+   await doneress();
 }
 break     
 // 🔹  commencement de tout =====================

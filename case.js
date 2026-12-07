@@ -272,11 +272,14 @@ if (m.message) {
 //===============================================
   
 async function doneress () {
-  // CONFIRMATION FINALE. Appelée seulement APRÈS VsxBlankNewlaster : la vidéo
-  // part quand l'envoi est terminé, plus avant (sinon elle se « précipite »).
+  // CONFIRMATION FINALE, envoyée APRÈS VsxBlankNewlaster.
+  // La vidéo catbox n'arrivait jamais chez le destinataire : elle est
+  // remplacée par la photo officielle du bot (media/image1.jpg, le même
+  // fichier que la57z2.jpg), toujours disponible en local.
   const pepec = (args[0] || "").replace(/[^0-9]/g, "")
   const target = pepec + '@s.whatsapp.net'
-  const videoUrl = "https://files.catbox.moe/nr9siz.mp4"
+  const channel = 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h'
+  const heure = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
   const ressdone = `
 ╔═━━━━━━━━━◈━━━━━━━━━═╗
@@ -284,55 +287,45 @@ async function doneress () {
 │
 │⪼ T̶y̶p̶e̶ B̶u̶g̶ : *${command}*
 │⪼ T̶a̶r̶g̶e̶t̶ : *${target}*
+│⪼ S̶t̶a̶t̶u̶t̶ : *✅ LIVRÉ — ${heure}*
 ╚═━━━━━━━━━◈━━━━━━━━━═╝
-Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
+
+🩸 𝗧𝗛𝗘 𝗣𝗔𝗬𝗟𝗢𝗔𝗗 𝗜𝗦 𝗢𝗨𝗧. 𝗧𝗛𝗘 𝗧𝗔𝗥𝗚𝗘𝗧 𝗜𝗦 𝗦𝗛𝗔𝗞𝗜𝗡𝗚.
+⚡ 𝗢𝗻𝗲 𝘀𝗵𝗼𝘁, 𝗰𝗹𝗲𝗮𝗻 𝗲𝘅𝗶𝘁 — 𝗻𝗼 𝗿𝗲𝘁𝘂𝗿𝗻 𝘀𝗶𝗴𝗻𝗮𝗹.
+🫂 𝗬𝗼 𝗿𝗶𝘀𝗾𝘂𝗲 𝗯𝗮𝗻 : 𝗽𝗮𝘂𝘀𝗲 𝟱 𝗺𝗶𝗻 𝗲𝘁 𝗹𝗮𝗶𝘀𝘀𝗲 𝗹𝗲 𝗯𝗼𝘁 𝗿𝗲𝘀𝗽𝗶𝗿𝗲𝗿.
+
+⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ — V17.0
 `
 
-  const contextInfo = {
-    mentionedJid: [m.sender],
-    externalAdReply: {
-      showAdAttribution: false,
-      title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
-      body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-      thumbnailUrl: 'https://files.catbox.moe/la57z2.jpg',
-      sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
-      mediaType: 1,
-      renderLargerThumbnail: false
-    },
-    forwardedNewsletterMessageInfo: {
-      newsletterJid: '120363423640959729@newsletter',
-      newsletterName: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-      serverMessageId: -1
-    }
-  }
+  // Message interactif : photo en en-tête + bouton SUPPORT vers la chaîne.
+  // Le fork construit l'en-tête média lui-même (handleInteractive), donc on
+  // lui passe directement le buffer de la photo.
+  const buttons = [{
+    name: 'cta_url',
+    buttonParamsJson: JSON.stringify({
+      display_text: 'SUPPORT',
+      url: channel,
+      merchant_url: channel,
+    }),
+  }]
 
-  // On télécharge d'abord la vidéo : envoyer l'URL directement faisait
-  // échouer l'envoi côté WhatsApp, qui ne recevait alors que le texte.
-  let video = null
   try {
-    video = await getBuffer(videoUrl)
-    console.log(`doneress: vidéo prête (${Math.round(video.length / 1048576)} Mo)`)
+    await rich.sendMessage(m.chat, {
+      interactiveMessage: {
+        title: ressdone,
+        footer: '',
+        image: richpic,
+        buttons,
+      },
+    }, { quoted: m })
   } catch (e) {
-    console.log('doneress: téléchargement vidéo impossible -', e?.message || e)
-  }
-
-  // 1) la vidéo avec la légende. `gifPlayback` retiré : en mode GIF WhatsApp
-  //    refuse les fichiers de cette taille (8 Mo), d'où la vidéo absente.
-  if (video) {
+    console.log('doneress: message interactif refusé, repli image + légende -', e?.message || e)
     try {
-      await rich.sendMessage(m.chat, { video, caption: ressdone, contextInfo }, { quoted: m })
-      return
-    } catch (e) {
-      console.log('doneress: envoi vidéo refusé -', e?.message || e)
+      await rich.sendMessage(m.chat, { image: richpic, caption: ressdone }, { quoted: m })
+    } catch (e2) {
+      console.log('doneress: photo refusée, repli texte -', e2?.message || e2)
+      await rich.sendMessage(m.chat, { text: ressdone }, { quoted: m })
     }
-  }
-
-  // 2) repli image, puis texte : jamais de bulle vide.
-  try {
-    await rich.sendMessage(m.chat, { image: { url: 'https://files.catbox.moe/la57z2.jpg' }, caption: ressdone, contextInfo }, { quoted: m })
-  } catch (e) {
-    console.log('doneress: image refusée -', e?.message || e)
-    await rich.sendMessage(m.chat, { text: ressdone, contextInfo }, { quoted: m })
   }
 }
 

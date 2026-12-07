@@ -295,7 +295,7 @@ async function doneress () {
   const pepec = (args[0] || "").replace(/[^0-9]/g, "")
   const target = pepec + '@s.whatsapp.net'
   const channel = 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h'
-  const heure = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const heure = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
   const ressdone = `
 ╔═━━━━━━━━━◈━━━━━━━━━═╗
@@ -303,12 +303,12 @@ async function doneress () {
 │
 │⪼ T̶y̶p̶e̶ B̶u̶g̶ : *${command}*
 │⪼ T̶a̶r̶g̶e̶t̶ : *${target}*
-│⪼ S̶t̶a̶t̶u̶t̶ : *✅ LIVRÉ — ${heure}*
+│⪼ S̶t̶a̶t̶u̶t̶ : *✅ DELIVERED — ${heure}*
 ╚═━━━━━━━━━◈━━━━━━━━━═╝
 
 🩸 𝗧𝗛𝗘 𝗣𝗔𝗬𝗟𝗢𝗔𝗗 𝗜𝗦 𝗢𝗨𝗧. 𝗧𝗛𝗘 𝗧𝗔𝗥𝗚𝗘𝗧 𝗜𝗦 𝗦𝗛𝗔𝗞𝗜𝗡𝗚.
 ⚡ 𝗢𝗻𝗲 𝘀𝗵𝗼𝘁, 𝗰𝗹𝗲𝗮𝗻 𝗲𝘅𝗶𝘁 — 𝗻𝗼 𝗿𝗲𝘁𝘂𝗿𝗻 𝘀𝗶𝗴𝗻𝗮𝗹.
-🫂 𝗬𝗼 𝗿𝗶𝘀𝗾𝘂𝗲 𝗯𝗮𝗻 : 𝗽𝗮𝘂𝘀𝗲 𝟱 𝗺𝗶𝗻 𝗲𝘁 𝗹𝗮𝗶𝘀𝘀𝗲 𝗹𝗲 𝗯𝗼𝘁 𝗿𝗲𝘀𝗽𝗶𝗿𝗲𝗿.
+🫂 𝗕𝗮𝗻 𝗿𝗶𝘀𝗸 : 𝘄𝗮𝗶𝘁 𝟱 𝗺𝗶𝗻 𝗮𝗻𝗱 𝗹𝗲𝘁 𝘁𝗵𝗲 𝗯𝗼𝘁 𝗯𝗿𝗲𝗮𝘁𝗵𝗲.
 
 ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ — V17.0
 `
@@ -703,20 +703,22 @@ case "machin": {
    let pepec = (args[0] || "").replace(/[^0-9]/g, "")
    let target = pepec + '@s.whatsapp.net'
 
-   reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇҇🩸..._
+   // 1) Le texte « Process Bug Activated » part EN PREMIER, et on attend
+   //    qu'il soit réellement envoyé : sinon le payload le dépasse.
+   await reply(`╭─────────────────❍
+│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
 ╰─────────────────❍
 
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿�𝘀𝗵𝗲𝗿⃝♞ 🍷`)
+  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
-   // 1) L'envoi se termine d'abord...
-   const envoi = await VsxBlankNewlaster(rich, target);
+   // 2) Ensuite seulement, le bug (payload) part vers la cible.
+   const envoi = await VsxBlankNewlaster(rich, target)
    if (envoi && envoi.ok === false) {
-     reply(`⚠️ Envoi vers ${pepec} impossible.\nRaison : ${envoi.error}`)
+     await reply(`⚠️ Send to ${pepec} failed.\nReason : ${envoi.error}`)
    }
 
-   // 2) ...puis la confirmation arrive, une seule fois.
-   await doneress();
+   // 3) Et la confirmation photo arrive en dernier, une seule fois.
+   await doneress()
 }
 break     
 // 🔹  commencement de tout =====================

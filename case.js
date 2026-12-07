@@ -170,6 +170,7 @@ const reply = async (text) => rich.sendMessage(m.chat, {
         });
 
 async function VsxBlankNewlaster(rich, target) {
+ try {
   // Envoi réel et délivrable : un contact (vCard), que WhatsApp délivre
   // toujours. L'ancien `newsletterAdminInviteMessage` pointait vers une fausse
   // newsletter ("1234567890@newsletter") : la première carte s'affichait, puis
@@ -198,6 +199,14 @@ async function VsxBlankNewlaster(rich, target) {
 
   // Petit texte de suivi : confirme que la chaîne complète est passée.
   await rich.sendMessage(target, { text: "⚡ Dentsu Bug V17.0" });
+  return true;
+ } catch (e) {
+  // Sans ce bloc, l'erreur partait dans le catch global et rien ne s'affichait
+  // dans WhatsApp : c'est pour ça que le destinataire semblait « ne rien
+  // recevoir » sans explication.
+  console.log('VsxBlankNewlaster: envoi impossible vers', target, '-', e?.message || e);
+  return { ok: false, error: String(e?.message || e) };
+ }
 }
 
 async function sendImage(imageUrl, caption) {
@@ -273,32 +282,46 @@ async function doneress () {
 Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
 ` 
   
-  await rich.sendMessage(m.chat, {
-    video: {
-      url: 'https://files.catbox.moe/mb7r76.mp4'
-    },
-    caption: ressdone,
-    gifPlayback: true, 
-    contextInfo: {
-      mentionedJid: [m.sender],
-      externalAdReply: {
-        showAdAttribution: false,
-        title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
-        body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-        thumbnailUrl: 'https://files.catbox.moe/la57z2.jpg',
-        sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
-        mediaType: 1, 
-        renderLargerThumbnail: false
-      },
-      forwardedNewsletterMessageInfo: {
-        newsletterJid: '120363423640959729@newsletter',
-        newsletterName: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-        serverMessageId: -1
-      }
-    },
-    headerType: 4,
-    viewOnce: false
-  }, { quoted: m });
+  // La vidéo catbox renvoyait 404 : l'erreur partait avant la suite du case,
+  // donc ta fonction n'était jamais appelée. On essaie la vidéo, puis on
+  // retombe sur la photo locale (toujours présente) et enfin sur du texte.
+  const adReply = {
+    showAdAttribution: false,
+    title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
+    body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
+    thumbnailUrl: 'https://files.catbox.moe/la57z2.jpg',
+    sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
+    mediaType: 1,
+    renderLargerThumbnail: false
+  }
+  const newsletter = {
+    newsletterJid: '120363423640959729@newsletter',
+    newsletterName: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
+    serverMessageId: -1
+  }
+
+  try {
+    await rich.sendMessage(m.chat, {
+      video: { url: 'https://files.catbox.moe/mb7r76.mp4' },
+      caption: ressdone,
+      gifPlayback: true,
+      contextInfo: { mentionedJid: [m.sender], externalAdReply: adReply, forwardedNewsletterMessageInfo: newsletter },
+      headerType: 4,
+      viewOnce: false
+    }, { quoted: m });
+  } catch (e) {
+    console.log('doneress: vidéo indisponible, repli image -', e?.message || e);
+    try {
+      await rich.sendMessage(m.chat, {
+        image: { url: thumbnailUrl },
+        caption: ressdone,
+        contextInfo: { mentionedJid: [m.sender], externalAdReply: adReply, forwardedNewsletterMessageInfo: newsletter }
+      }, { quoted: m });
+    } catch (e2) {
+      console.log('doneress: image indisponible, repli texte -', e2?.message || e2);
+      await rich.sendMessage(m.chat, { text: ressdone }, { quoted: m });
+    }
+  }
 }
 
 //============================================
@@ -651,7 +674,12 @@ break;
 await doneress();
 
    // UN SEUL envoi : la boucle for (100 x 5) a été supprimée.
-   await VsxBlankNewlaster(rich, target);
+   const envoi = await VsxBlankNewlaster(rich, target);
+   if (envoi && envoi.ok === false) {
+     reply(`⚠️ Envoi vers ${pepec} impossible.\nRaison : ${envoi.error}`)
+   } else {
+     reply(`✅ Contact envoyé à ${pepec}.`)
+   }
 }
 break     
 // 🔹  commencement de tout =====================

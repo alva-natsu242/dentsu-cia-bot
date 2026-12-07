@@ -639,7 +639,10 @@ break;
 
     // 🔹 Bug
     case "machin": {
-   if (!isCreator) return reply('❌ 𝘖𝘯𝘭𝘺 𝘗𝘳𝘦𝘮𝘪𝘶𝘮 𝘰𝘳 𝘖𝘸𝘯 𝘊𝘢𝘯 𝘶𝘴𝘦 𝘪𝘵')
+   // Le message d'erreur parle de Premium ET de l'owner : le test doit
+   // accepter les deux. Avant, seul l'owner passait, donc ton autre numéro
+   // (premium) était bloqué ici et la fonction n'était jamais appelée.
+   if (!isCreator && !isPremium) return reply('❌ 𝘖𝘯𝘭𝘺 𝘗𝘳𝘦𝘮𝘪𝘶𝘮 𝘰𝘳 𝘖𝘸𝘯 𝘊𝘢𝘯 𝘶𝘴𝘦 𝘪𝘵')
    if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
 
    let pepec = (args[0] || "").replace(/[^0-9]/g, "")

@@ -242,6 +242,17 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // Favicon : le navigateur le demande toujours. On sert le banner pour
+    // éviter une 404 dans la console (aucun fichier dédié dans le dépôt).
+    if (req.method === 'GET' && (url.pathname === '/favicon.ico' || url.pathname === '/banner.jpg')) {
+      try {
+        const img = fs.readFileSync(path.join(PUBLIC_DIR, 'banner.jpg'));
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
+        res.end(img);
+        return;
+      } catch { /* pas de banner : on laisse tomber */ }
+    }
+
     // ── Page owner ────────────────────────────────────────────────
     if (req.method === 'GET' && (url.pathname === '/owner' || url.pathname === '/owner/' || url.pathname === '/owner.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

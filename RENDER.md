@@ -20,11 +20,20 @@ git apply out/pair.js.diff
 git apply out/case.js.diff
 ```
 
-## Variable d'environnement
+## Variables d'environnement
 
 `PAIR_SECRET` (recommandé) : si définie, `/api/pair` et `/api/status` exigent
 le header `x-pair-secret` ou `?secret=`. Sans elle, comportement inchangé.
 Sur Render : ajouter la variable, puis utiliser la page avec `?secret=...`.
+
+`OWNER_PASSWORD` (recommandé) : mot de passe de la page `/owner`. Défaut
+`alvali` — à changer en production, c'est le seul verrou du tableau de bord.
+
+`MAX_CONNECTIONS` : nombre de jumelages simultanés. Défaut `80`.
+
+La page `/owner` ne renvoie aucune donnée sans jeton : le mot de passe est
+vérifié sur `POST /api/owner/login`, qui renvoie un jeton valable 8 h
+(`Authorization: Bearer <jeton>`). 5 essais ratés par IP bloquent 10 minutes.
 
 ## Vérifications faites
 

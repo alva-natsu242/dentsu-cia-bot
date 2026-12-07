@@ -50,6 +50,11 @@ if (!html.includes('name="pair-api" content=')) {
 }
 fs.writeFileSync(path.join(OUT, "index.html"), html);
 
+// Bannière servie par le site lui-même : la page ne dépend plus d'un CDN
+// externe (certains navigateurs/réseaux bloquent catbox).
+const banner = path.join(ROOT, "public", "banner.jpg");
+if (fs.existsSync(banner)) fs.copyFileSync(banner, path.join(OUT, "banner.jpg"));
+
 
 /* 2) `_redirects` : le proxy vers un domaine externe n'est pas autorisé (le
  * relais API est une Function), MAIS les règles locales sont appliquées. On
@@ -118,7 +123,8 @@ fs.writeFileSync(path.join(OUT, "404.html"), notFound);
 /* Les fichiers `_redirects` / `_headers` sont cherchés à la RACINE du
  * déploiement. On les copie aussi à côté de `public/`, pour que le site
  * fonctionne même si Cloudflare est réglé sur la racine du dépôt. */
-for (const name of ["index.html", "404.html", "_headers", "_redirects"]) {
+for (const name of ["index.html", "404.html", "_headers", "_redirects", "banner.jpg"]) {
+  if (!fs.existsSync(path.join(OUT, name))) continue;
   fs.copyFileSync(path.join(OUT, name), path.join(ROOT, name));
 }
 // Cloudflare ne sert que ces fichiers si le dossier de sortie est la racine.

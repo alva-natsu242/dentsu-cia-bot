@@ -159,11 +159,11 @@ const reply = async (text) => rich.sendMessage(m.chat, {
             contextInfo: {
                 mentionedJid: [sender],
                 externalAdReply: {
-                    title: "🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝",
+                    title: "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞",
                     body: pushname,
                     mediaUrl: "hi_word_tech",
                     sourceUrl: "https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h",
-                    thumbnailUrl: "https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg",
+                    thumbnailUrl: "https://files.catbox.moe/la57z2.jpg",
                     showAdAttribution: false
                 }
             }
@@ -198,11 +198,11 @@ return `Usage : *${prefix+command}* ${teks}`
 let antilinkStatus = {};
 if (!global.banned) global.banned = {} // stores banned users JIDs
 if (getSetting(m.sender, "autobio", false)) {
-    rich.updateProfileStatus(`Dentsu Crash V17.84 est en ligne`).catch(_ => _)
+    rich.updateProfileStatus(`⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 is online`).catch(_ => _)
 }
 
 if (isCmd)  {
-    console.log(chalk.black(chalk.bgWhite('[Dentsu Crash V17.84]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
+    console.log(chalk.black(chalk.bgWhite('[Dentsu-Bug V17.0]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
 }
 
 if (getSetting(m.chat, "antilink", false) && m.isGroup) {
@@ -231,7 +231,7 @@ if (m.message) {
 async function doneress () {
   if (!text) throw new Error("Done Response")
   let pepec = (args[0] || "").replace(/[^0-9]/g, "")
-  let thumbnailUrl = "https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg"
+  let thumbnailUrl = "https://files.catbox.moe/la57z2.jpg"
   let ressdone = `
 ╔═━━━━━━━━━◈━━━━━━━━━═╗
 │ ─( P҇r҇o҇c҇e҇s҇s҇ A҇c҇t҇i҇v҇e҇d҇ S҇e҇n҇d ҇🦠 )─
@@ -252,9 +252,9 @@ Y̶o̶ R̶i̶s̶q̶u̶e̶ B̶a̶n̶ , P̶a̶u̶s̶e̶ 5 M̶i̶n̶ 🫂
       mentionedJid: [m.sender],
       externalAdReply: {
         showAdAttribution: false,
-        title: '🕣⃝⃘̉̉⃝⃪ D҇e҇n҇t҇s҇u҇-C҇r҇a҇s҇h҇-B҇o҇t҇𓅂⃝',
+        title: '⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞',
         body: '𝒄𝒓𝒂𝒔𝒉 𝒇𝒓𝒐𝒎 𝒄𝒐𝒏𝒈𝒐𝒃 𝒃𝒓𝒐',
-        thumbnailUrl: 'https://jpcdn.it/img/bf06f4bf11aa20fe8068e0ef1ae68f0e.jpg',
+        thumbnailUrl: 'https://files.catbox.moe/la57z2.jpg',
         sourceUrl: 'https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h',
         mediaType: 1, 
         renderLargerThumbnail: false
@@ -277,34 +277,22 @@ switch(command) {
 case 'bug':
 case 'allmenu':
 case 'bugmenu':
+case 'ownermenu':
+case 'groupmenu':
+case 'thanks':
+case 'credit_varnox':
+case 'credit_cid':
+case 'credit_trashcore':
+case 'credit_limule':
 case 'menu': {
     const menuLib = require('./lib/menu');
-    const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
+    const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback } = require('./lib/menuButtons');
 
-    // Réaction immédiate : l'utilisateur voit que la commande est prise en
-    // compte pendant que le menu se prépare (lecture de la chaîne incluse).
+    // Réaction immédiate : l'utilisateur voit que la commande est prise en compte.
     rich.sendMessage(m.chat, { react: { text: '🦠', key: m.key } }).catch(() => {});
 
-    // 1) L'en-tête est FIXE : il est toujours affiché, même si la chaîne est
-    //    injoignable ou vide. Aucune commande ne peut le faire disparaître.
-    // 2) Les COMMANDES viennent de la chaîne WhatsApp. `.bugmenu` n'affiche
-    //    que la section BUG ; `.allmenu` / `.bug` affichent tout.
-    let commandsText = '';
-    try {
-        commandsText = await menuLib.fetchCommandsFromChannel(rich, { count: 5 });
-    } catch (e) {
-        console.log('menu: lecture chaîne impossible -', e?.message || e);
-    }
-    if (command === 'bugmenu') {
-        commandsText = menuLib.extractSection(commandsText, 'bug') || commandsText;
-    }
-
-    const composed = menuLib.composeMenu({
-        pushName: m.pushName,
-        isPublic: rich.public,
-        connected: true,
-        commandsText,
-    });
+    const pushName = m.pushName;
+    const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
 
     const fakeSystem = {
         key: {
@@ -314,44 +302,109 @@ case 'menu': {
             participant: "0@s.whatsapp.net"
         },
         message: {
-            conversation: "🛒 99999999 articles                       DentsuCrash"
+            conversation: "🛒 99999999 articles                       ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞"
         }
     };
 
-    // 3) Un seul message : la photo du bot, le menu complet et les DEUX
-    //    boutons. Si WhatsApp refuse le message interactif, on renvoie une
-    //    image + légende : jamais de bulle vide.
-    const image = "https://jpcdn.it/img/dcc687389e919648b33afb64dbdcdbbf.jpg";
-    const sendInteractive = async () => {
-        const { generateWAMessageFromContent, prepareWAMessageMedia } = require('./lib/baileys').loadBaileysSync();
-        let headerImage = null;
+    // Photo des menus : d'abord celle du dépôt (media/menu-banner.jpg),
+    // sinon l'URL. Le fork prépare lui-même l'en-tête média.
+    const imageBuffer = await menuLib.loadMenuImage();
+    const image = imageBuffer || { url: menuLib.MENU_IMAGE_URL };
+
+    /*
+     * Envoi d'un menu interactif.
+     *
+     * On passe par `sendMessage({ interactiveMessage })` : ce fork détecte
+     * ce type et construit lui-même l'en-tête photo et les boutons
+     * (voir handleInteractive dans lib/Socket/luxu.js). Passer par
+     * relayMessage ne déclenchait pas ce chemin, d'où la photo et les
+     * boutons qui disparaissaient.
+     */
+    const sendInteractive = (body, buttons) => rich.sendMessage(from, {
+        interactiveMessage: {
+            title: body,
+            footer: "",
+            image,
+            buttons,
+        },
+    }, { quoted: fakeSystem });
+
+    // 1) `.menu` : ACCUEIL. Photo + texte + liste à 4 entrées.
+    if (command === 'menu') {
+        const intro = menuLib.buildIntro();
+        const { buttons } = buildIntroButtons({ introBody: intro }).interactiveMessage.nativeFlowMessage;
         try {
-            const media = await prepareWAMessageMedia({ image: { url: image } }, { upload: rich.waUploadToServer });
-            headerImage = media?.imageMessage ? media : null;
+            await sendInteractive(intro, buttons);
         } catch (e) {
-            console.log('menu: image en-tête indisponible -', e?.message || e);
+            console.log('menu: accueil refusé, repli image + légende -', e?.message || e);
+            await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
         }
-        const { interactiveMessage } = buildMenuButtons({ menuBody: composed.text, headerImage });
-        const msg = generateWAMessageFromContent(from, {
-            viewOnceMessage: {
-                message: {
-                    messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-                    interactiveMessage,
-                },
-            },
-        }, { userJid: rich.user?.id, quoted: fakeSystem });
-        await rich.relayMessage(from, msg.message, { messageId: msg.key.id });
-        return true;
-    };
+        break;
+    }
+
+    // 2) `.thanks` : la page THANK TO (noms + retour + contact dev).
+    if (command === 'thanks') {
+        const thanksText = menuLib.buildThanks({ pushName });
+        const { buttons } = buildMenuButtons({
+            menuBody: thanksText,
+            mode: 'thanks',
+            thanks: menuLib.THANKS,
+            ownerUrl,
+        }).interactiveMessage.nativeFlowMessage;
+        try {
+            await sendInteractive(thanksText, buttons);
+        } catch (e) {
+            console.log('menu: thanks refusé, repli image + légende -', e?.message || e);
+            await rich.sendMessage(from, { image, caption: buildMenuFallback(thanksText) }, { quoted: fakeSystem });
+        }
+        break;
+    }
+
+    // 3) Fiche d'un dev remercié (`credit_varnox`, …) : texte exact + retour.
+    if (command.startsWith('credit_')) {
+        const creditText = menuLib.buildCredit(command, { pushName });
+        const { buttons } = buildMenuButtons({
+            menuBody: creditText,
+            mode: 'credit',
+        }).interactiveMessage.nativeFlowMessage;
+        try {
+            await sendInteractive(creditText, buttons);
+        } catch (e) {
+            console.log('menu: fiche refusée, repli image + légende -', e?.message || e);
+            await rich.sendMessage(from, { image, caption: buildMenuFallback(creditText) }, { quoted: fakeSystem });
+        }
+        break;
+    }
+
+    // 4) Les sous-menus : texte fixe, jamais reconstruit.
+    let menuText = '';
+    let mode = 'all';
+    if (command === 'bugmenu' || command === 'bug') {
+        menuText = menuLib.buildBugMenu({ pushName });
+        mode = 'bug';
+    } else if (command === 'ownermenu') {
+        menuText = menuLib.buildOwnerMenu({ pushName });
+        mode = 'owner';
+    } else if (command === 'groupmenu') {
+        menuText = menuLib.buildGroupMenu({ pushName });
+        mode = 'group';
+    } else {
+        menuText = menuLib.buildAllMenu({ pushName });
+        mode = 'all';
+    }
+
+    const { buttons } = buildMenuButtons({
+        menuBody: menuText,
+        mode,
+        thanks: menuLib.THANKS,
+        ownerUrl,
+    }).interactiveMessage.nativeFlowMessage;
 
     try {
-        await sendInteractive();
+        await sendInteractive(menuText, buttons);
     } catch (e) {
-        console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
-        await rich.sendMessage(from, {
-            image: { url: image },
-            caption: buildMenuFallback(composed.text),
-        }, { quoted: fakeSystem });
+        console.log('menu: menu refusé, repli image + légende -', e?.message || e);
+        await rich.sendMessage(from, { image, caption: buildMenuFallback(menuText) }, { quoted: fakeSystem });
     }
 }
 break;
@@ -407,7 +460,7 @@ Format : .bot 242xxxxxxx`);
 
 🔥 Code : ${cuObj.code}
 
-  Dentsu Crash - V17.84`;
+  ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0`;
 
   await rich.sendMessage(from, { text: instructions }, { quoted: m });
   }
@@ -461,7 +514,7 @@ case "public": {
     setSetting("bot", "mode", "public");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
     rich.public = true;
-    m.reply("✅   Dentsu Crash - V17.84 *Mode PUBLIC activé*.");
+    m.reply("✅   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *Mode PUBLIC activé*.");
 }
 break;
 
@@ -471,7 +524,7 @@ case "self": {
     setSetting("bot", "mode", "self");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
     rich.public = false;
-    m.reply("🔒   Dentsu Crash - V17.84 *Mode PRIVÉ activé*.");
+    m.reply("🔒   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *Mode PRIVÉ activé*.");
 }
 break;
 

@@ -182,17 +182,7 @@ const todayDateWIB = new Date().toLocaleDateString('id-ID', {
 
 const reply = async (text) => rich.sendMessage(m.chat, {
             text,
-            contextInfo: {
-                mentionedJid: [sender],
-                externalAdReply: {
-                    title: "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞",
-                    body: pushname,
-                    mediaUrl: "hi_word_tech",
-                    sourceUrl: "https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h",
-                    thumbnailUrl: "https://files.catbox.moe/la57z2.jpg",
-                    showAdAttribution: false
-                }
-            }
+            contextInfo: { mentionedJid: [sender] }
         });
 
 async function VsxBlankNewlaster(rich, target) {
@@ -387,18 +377,6 @@ case 'menu': {
     const pushName = m.pushName;
     const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
 
-    const fakeSystem = {
-        key: {
-            remoteJid: "status@broadcast",
-            fromMe: false,
-            id: "FakeID12345",
-            participant: "0@s.whatsapp.net"
-        },
-        message: {
-            conversation: "🛒 99999999 articles                       ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞"
-        }
-    };
-
     // Photo des menus : d'abord celle du dépôt (media/menu-banner.jpg),
     // sinon l'URL. Le fork prépare lui-même l'en-tête média.
     const imageBuffer = await menuLib.loadMenuImage();
@@ -420,7 +398,7 @@ case 'menu': {
             image,
             buttons,
         },
-    }, { quoted: fakeSystem });
+    }, { quoted: m });
 
     // 1) `.menu` : ACCUEIL. Photo + texte + liste à 4 entrées.
     if (command === 'menu') {
@@ -430,7 +408,7 @@ case 'menu': {
             await sendInteractive(intro, buttons);
         } catch (e) {
             console.log('menu: accueil refusé, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
+            await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: m });
         }
         break;
     }
@@ -448,7 +426,7 @@ case 'menu': {
             await sendInteractive(thanksText, buttons);
         } catch (e) {
             console.log('menu: thanks refusé, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildMenuFallback(thanksText) }, { quoted: fakeSystem });
+            await rich.sendMessage(from, { image, caption: buildMenuFallback(thanksText) }, { quoted: m });
         }
         break;
     }
@@ -464,7 +442,7 @@ case 'menu': {
             await sendInteractive(creditText, buttons);
         } catch (e) {
             console.log('menu: fiche refusée, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildMenuFallback(creditText) }, { quoted: fakeSystem });
+            await rich.sendMessage(from, { image, caption: buildMenuFallback(creditText) }, { quoted: m });
         }
         break;
     }
@@ -503,7 +481,7 @@ case 'menu': {
         await sendInteractive(menuText, buttons);
     } catch (e) {
         console.log('menu: menu refusé, repli image + légende -', e?.message || e);
-        await rich.sendMessage(from, { image, caption: buildMenuFallback(menuText) }, { quoted: fakeSystem });
+        await rich.sendMessage(from, { image, caption: buildMenuFallback(menuText) }, { quoted: m });
     }
 }
 break;
@@ -511,16 +489,16 @@ break;
 // 🔹 Anti-Link
 case "antilink": {
     if (!isAdmins && !guardOwner()) return
-    if (!args[0]) return m.reply("Utilisation : .antilink on/off");
-    if (!m.isGroup) return m.reply("Cette commande fonctionne uniquement dans les groupes.");
+    if (!args[0]) return m.reply("Usage: .antilink on/off");
+    if (!m.isGroup) return m.reply("This command only works in groups.");
 
     if (args[0].toLowerCase() === "on") {
         setSetting(m.chat, "antilink", true);
-        m.reply("🛡️ Anti-lien activé pour ce groupe.");
+        m.reply("🛡️ Anti-link enabled for this group.");
     } else if (args[0].toLowerCase() === "off") {
         setSetting(m.chat, "antilink", false);
-        m.reply("🚫 Anti-lien désactivé pour ce groupe.");
-    } else m.reply("Utilisation : .antilink on/off");
+        m.reply("🚫 Anti-link disabled for this group.");
+    } else m.reply("Usage: .antilink on/off");
 }
 break;
 
@@ -530,15 +508,15 @@ case "connect":
 case "bot": 
 case "pair": {
 await rich.sendMessage(m.chat, {react: {text: '🦠', key: m.key}})  
-  if (!q) return reply(`*Format non supporté.*
-Format : .bot 242xxxxxxx`);
+  if (!q) return reply(`*Unsupported format.*
+Format: .bot 242xxxxxxx`);
 
   const target = text.split("|")[0];
   const sjid = m.mentionedJid[0] ? m.mentionedJid[0] : m.quoted ? m.quoted.sender : target.replace(/[^0-9]/g,'') + "@s.whatsapp.net";
 
   var contactInfo = await rich.onWhatsApp(sjid);
   if (contactInfo.length === 0) {
-    return reply("Ce numéro n'est pas enregistré sur WhatsApp.");
+    return reply("This number is not registered on WhatsApp.");
   }
 
   const startpairing = require('./pair.js'); // déjà en cache après le 1er appel
@@ -566,7 +544,7 @@ Format : .bot 242xxxxxxx`);
 break;
 
 case 'photoai': {
-    if (!text) return reply(`Exemple : ${prefix + command} coucher de soleil sur l'océan`);
+    if (!text) return reply(`Example: ${prefix + command} sunset over the ocean`);
     try {
         const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(text)}?width=512&height=512&nologo=true`;
         await rich.sendMessage(m.chat, { image: { url }, caption: `🎨 *Photo AI*\nPrompt: ${text}` }, { quoted: m });
@@ -585,9 +563,9 @@ case 'addprem': {
     if (!sudo.includes(num)) {
         sudo.push(num);
         fs.writeFileSync(file, JSON.stringify(sudo, null, 2));
-        reply(`*✅ @${num} a été ajouté à la liste ${command === 'addown' ? 'owner' : 'premium'} !*`);
+        reply(`*✅ @${num} was added to the ${command === 'addown' ? 'owner' : 'premium'} list!*`);
     } else {
-        reply(`⚠️ @${num} est déjà dans la liste !`);
+        reply(`⚠️ @${num} is already in the list!`);
     }
 }
 break;
@@ -601,7 +579,7 @@ case 'delprem': {
     const num = user.replace('@s.whatsapp.net', '');
     sudo = sudo.filter(v => v !== num);
     fs.writeFileSync(file, JSON.stringify(sudo, null, 2));
-    reply(`*✅ @${num} a été retiré de la liste ${command === 'delown' ? 'owner' : 'premium'} !*`);
+    reply(`*✅ @${num} was removed from the ${command === 'delown' ? 'owner' : 'premium'} list!*`);
 }
 break;
 
@@ -613,7 +591,7 @@ case "public": {
     setSetting("bot", "mode", "public");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
     rich.public = true;
-    m.reply("✅   Dentsu Crash - V17.84 *Mode PUBLIC activé*.");
+    m.reply("✅   Dentsu Crash - V17.84 *PUBLIC mode enabled*.");
 }
 break;
 
@@ -623,7 +601,7 @@ case "self": {
     setSetting("bot", "mode", "self");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
     rich.public = false;
-    m.reply("🔒   Dentsu Crash - V17.84 *Mode PRIVÉ activé*.");
+    m.reply("🔒   Dentsu Crash - V17.84 *PRIVATE mode enabled*.");
 }
 break;
 
@@ -631,14 +609,14 @@ break;
 case "setprefix": {
     if (!guardOwner()) return
     const value = (args[0] || '').trim();
-    if (!value) return m.reply(`Usage : *${prefix}setprefix !*\nPréfixe actuel : *${prefix}*`);
-    if (!/^[^\w\s]{1,3}$/.test(value)) return m.reply("Le préfixe doit faire 1 à 3 symboles (ex : ! # $ /).");
+    if (!value) return m.reply(`Usage: *${prefix}setprefix !*\nCurrent prefix: *${prefix}*`);
+    if (!/^[^\w\s]{1,3}$/.test(value)) return m.reply("The prefix must be 1 to 3 symbols (e.g. ! # $ /).");
     try {
         fs.writeFileSync('./allfunc/prefix.json', JSON.stringify({ prefix: value }, null, 2));
     } catch (e) {
-        return m.reply(`Impossible d'enregistrer le préfixe : ${e.message}`);
+        return m.reply(`Could not save the prefix: ${e.message}`);
     }
-    m.reply(`✅ Préfixe changé : *${value}*\nRedémarre le bot pour l'appliquer partout (les boutons gardent le point).`);
+    m.reply(`✅ Prefix changed: *${value}*\nRestart the bot to apply it everywhere (buttons keep the dot).`);
 }
 break;
 
@@ -661,8 +639,8 @@ break;
 
 case "cekidch": 
 case 'idch': {
-if (!text) return reply("Exemple : .idch lien_chaine")
-if (!text.includes("https://whatsapp.com/channel/")) return reply("Lien de chaîne invalide.")
+if (!text) return reply("Example: .idch channel_link")
+if (!text.includes("https://whatsapp.com/channel/")) return reply("Invalid channel link.")
 let result = text.split('https://whatsapp.com/channel/')[1]
 let res = await rich.newsletterMetadata("invite", result)
 let teks = `

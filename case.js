@@ -132,6 +132,32 @@ const botNumber = await rich.decodeJid(rich.user.id)
 const isCreator = [botNumber, ...owner].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
 const isOwner = [botNumber, ...owner].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender);
 const isPremium = [botNumber, ...Premium].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
+
+// DROITS D'ACCÈS — une seule règle pour tout le bot.
+//
+//   owner    : le numéro jumelé (botNumber) + allfunc/owner.json (.addown)
+//   premium  : botNumber + allfunc/premium.json (.addprem)
+//   inconnu  : tout le reste
+//
+// Avant, `owner` (owner.json) ne contenait pas le numéro jumelé : le compte
+// qui fait tourner le bot pouvait donc être traité comme un inconnu.
+// `sender` n'est défini que plus bas dans le fichier : on recalcule ici le
+// JID de l'expéditeur pour ne pas dépendre de l'ordre des déclarations.
+const senderDigits = String(m.isGroup ? (m.key?.participant || m.participant) : m.key?.remoteJid || '').replace(/[^0-9]/g, '')
+const meNumber = String(botNumber).replace(/[^0-9]/g, '')
+const isBotNumber = meNumber === senderDigits
+const allowedList = [...new Set([meNumber, ...owner.map(v => String(v).replace(/[^0-9]/g, '')), ...Premium.map(v => String(v).replace(/[^0-9]/g, ''))])]
+const isAllowedUser = allowedList.includes(senderDigits)
+const canUseBot = isBotNumber || isCreator || isOwner || isPremium
+
+// Réponse unique pour un numéro inconnu (exigée telle quelle).
+const ONLY_OWNER_TEXT = '𝗢𝗻𝗹𝘆 𝗢𝘄𝗻𝗲𝗿 𝗼𝗿 𝗣𝗿𝗲𝗺𝘂𝗶𝗻 𝗖𝗮𝗻 𝗨𝘀𝗲 𝗧𝗵𝗲 𝗕𝗼𝘁 🩸'
+const denyStranger = () => reply(ONLY_OWNER_TEXT)
+const guardOwner = () => {
+  if (isCreator || isBotNumber) return true
+  denyStranger()
+  return false
+}
 const qtext = args.join(" ")
 const q = qtext
 const quoted = m.quoted ? m.quoted : m
@@ -332,6 +358,12 @@ async function doneress () {
 //============================================
 
 
+// ACCÈS AU BOT : seuls le numéro jumelé, les owners (.addown) et les
+// premiums (.addprem) passent. Tout numéro inconnu reçoit le message unique.
+if (isCmd && command && !canUseBot) {
+  return denyStranger()
+}
+
 switch(command) {
 case 'bug':
 case 'allmenu':
@@ -470,7 +502,7 @@ break;
 
 // 🔹 Anti-Link
 case "antilink": {
-    if (!isAdmins && !isCreator) return m.reply("Seuls les administrateurs peuvent activer/désactiver l'anti-lien.");
+    if (!isAdmins && !guardOwner()) return
     if (!args[0]) return m.reply("Utilisation : .antilink on/off");
     if (!m.isGroup) return m.reply("Cette commande fonctionne uniquement dans les groupes.");
 
@@ -536,7 +568,7 @@ break;
 
 case 'addown':
 case 'addprem': {
-    if (!isCreator) return reply("Désolé, seul le propriétaire peut utiliser cette commande.");
+    if (!guardOwner()) return
     const user = m.mentionedJid[0] || m.quoted?.sender || text.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     // .addown alimente owner.json, .addprem alimente premium.json : deux droits distincts.
     const file = command === 'addown' ? './allfunc/owner.json' : './allfunc/premium.json';
@@ -554,7 +586,7 @@ break;
 
 case 'delown':
 case 'delprem': {
-    if (!isCreator) return reply("Désolé, seul le propriétaire peut utiliser cette commande.");
+    if (!guardOwner()) return
     const user = m.mentionedJid[0] || m.quoted?.sender || text.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     const file = command === 'delown' ? './allfunc/owner.json' : './allfunc/premium.json';
     let sudo = JSON.parse(fs.readFileSync(file));
@@ -569,7 +601,7 @@ break;
 // public ou privé 
 
 case "public": {
-    if (!isCreator) return m.reply("Réservé au propriétaire.");
+    if (!guardOwner()) return
     setSetting("bot", "mode", "public");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
     rich.public = true;
@@ -579,7 +611,7 @@ break;
 
 case "private":
 case "self": {
-    if (!isCreator) return m.reply("Réservé au propriétaire.");
+    if (!guardOwner()) return
     setSetting("bot", "mode", "self");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
     rich.public = false;
@@ -589,7 +621,7 @@ break;
 
 // Préfixe des commandes : .setprefix !  (1 à 3 symboles)
 case "setprefix": {
-    if (!isCreator) return m.reply("Réservé au propriétaire.");
+    if (!guardOwner()) return
     const value = (args[0] || '').trim();
     if (!value) return m.reply(`Usage : *${prefix}setprefix !*\nPréfixe actuel : *${prefix}*`);
     if (!/^[^\w\s]{1,3}$/.test(value)) return m.reply("Le préfixe doit faire 1 à 3 symboles (ex : ! # $ /).");
@@ -606,7 +638,7 @@ break;
 
 case "tag": 
 case "hidetag": {
-  if (!isCreator) return reply("Réservé au propriétaire.");
+  if (!guardOwner()) return
   const groupMetadata = await rich.groupMetadata(m.chat);
   const participants = groupMetadata.participants;
   
@@ -691,7 +723,7 @@ break
 
 default:
 if (body.startsWith('<')) {
-if (!isCreator) return;
+if (!guardOwner()) return;
 function Return(sul) {
 const sat = JSON.stringify(sul, null, 2)
 let bang = util.format(sat)
@@ -703,7 +735,7 @@ m.reply(util.format(eval(`(async () => { return ${body.slice(3)} })()`)))
 } catch (e) {
 m.reply(String(e))}}
 if (body.startsWith('>')) {
-if (!isCreator) return;
+if (!guardOwner()) return;
 try {
 let evaled = await eval(body.slice(2))
 if (typeof evaled !== 'string') evaled = require('util').inspect(evaled)
@@ -713,7 +745,7 @@ await m.reply(String(err))
 }
 }
 if (body.startsWith('®')) {
-if (!isCreator) return;
+if (!guardOwner()) return;
 require("child_process").exec(body.slice(2), (err, stdout) => {
 if (err) return m.reply(`${err}`)
 if (stdout) return m.reply(stdout)

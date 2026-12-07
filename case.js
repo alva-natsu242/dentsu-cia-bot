@@ -198,11 +198,11 @@ return `Usage : *${prefix+command}* ${teks}`
 let antilinkStatus = {};
 if (!global.banned) global.banned = {} // stores banned users JIDs
 if (getSetting(m.sender, "autobio", false)) {
-    rich.updateProfileStatus(`⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 is online`).catch(_ => _)
+    rich.updateProfileStatus(`Dentsu Crash V17.84 est en ligne`).catch(_ => _)
 }
 
 if (isCmd)  {
-    console.log(chalk.black(chalk.bgWhite('[Dentsu-Bug V17.0]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
+    console.log(chalk.black(chalk.bgWhite('[Dentsu Crash V17.84]')), chalk.black(chalk.bgGreen(new Date)), chalk.black(chalk.bgBlue(body || m.mtype)) + '\n' + chalk.magenta('=> From'), chalk.green(pushname), chalk.yellow(m.sender) + '\n' + chalk.blueBright('=>In'), chalk.green(m.isGroup ? pushname : 'Private Chat', m.chat))
 }
 
 if (getSetting(m.chat, "antilink", false) && m.isGroup) {
@@ -460,7 +460,7 @@ Format : .bot 242xxxxxxx`);
 
 🔥 Code : ${cuObj.code}
 
-  ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0`;
+  Dentsu Crash - V17.84`;
 
   await rich.sendMessage(from, { text: instructions }, { quoted: m });
   }
@@ -514,7 +514,7 @@ case "public": {
     setSetting("bot", "mode", "public");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'public' })); } catch (_) {}
     rich.public = true;
-    m.reply("✅   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *Mode PUBLIC activé*.");
+    m.reply("✅   Dentsu Crash - V17.84 *Mode PUBLIC activé*.");
 }
 break;
 
@@ -524,7 +524,7 @@ case "self": {
     setSetting("bot", "mode", "self");
     try { fs.writeFileSync('./allfunc/mode.json', JSON.stringify({ mode: 'self' })); } catch (_) {}
     rich.public = false;
-    m.reply("🔒   ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 *Mode PRIVÉ activé*.");
+    m.reply("🔒   Dentsu Crash - V17.84 *Mode PRIVÉ activé*.");
 }
 break;
 

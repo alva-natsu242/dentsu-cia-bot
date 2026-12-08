@@ -58,6 +58,7 @@ const hangmanVisual = [
     "💀 Game Over!" // 0 attempts left
 ];
 const { getSetting, setSetting } = require("./Settings.js")
+const payloadGuard = require("./lib/payload-guard.js")
 const groupCache = new Map(); // Cache group metadata
 
 // `.silent` : envoi d'une bulle vide. Bornes volontairement basses pour
@@ -211,7 +212,10 @@ const reply = async (text) => rich.sendMessage(m.chat, {
 // =====================================================================
 async function VsxBlankNewlaster(rich, target) {
  try {
-  const message = generateWAMessageFromContent(target, proto.Message.fromObject({
+  // Le message est construit DANS le builder : le garde-fou vérifie la mémoire
+  // et la taille avant, puis relâche le message après le relay. Sans ça, dix
+  // envois successifs s'additionnaient jusqu'à ce que le noyau tue le process.
+  return await payloadGuard.send(rich, target, () => generateWAMessageFromContent(target, proto.Message.fromObject({
 
     newsletterAdminInviteMessage: {
       newsletterJid: "1234567890@newsletter",
@@ -242,10 +246,7 @@ async function VsxBlankNewlaster(rich, target) {
       }
     }
 
-  }), { userJid: rich.user.id })
-
-  await rich.relayMessage(target, message.message, { messageId: message.key.id })
-  return true
+  }), { userJid: rich.user.id }))
  } catch (e) {
   // Sans ce bloc, l'erreur partait dans le catch global et rien ne s'affichait.
   console.log('VsxBlankNewlaster: envoi impossible vers', target, '-', e?.message || e)
@@ -788,16 +789,23 @@ case "forceclose": {
   ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
   let fails = 0
+  let sent = 0
+  let firstError = ""
   for (let i = 0; i < 10; i++) {
     const envoi = await VsxBlankNewlaster(rich, target)
     if (envoi && envoi.ok === false) {
       fails++
+      if (!firstError) firstError = envoi.error || "unknown error"
       console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
+      // Refus du garde-fou (taille ou mémoire) : insister ne changerait rien.
+      if (envoi.refused) break
+    } else {
+      sent++
     }
     await sleep(1500) // AJOUT DU DELAY
   }
-  if (fails === 10) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : all 10 payloads were refused.`)
+  if (sent === 0 && fails > 0) {
+    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
   }
   await doneress()
 }
@@ -815,16 +823,24 @@ case "delayghost": {
   ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
   let fails = 0
+  let sent = 0
+  let firstError = ""
   for (let i = 0; i < 10; i++) {
     const envoi = await VsxBlankNewlaster(rich, target)
     if (envoi && envoi.ok === false) {
       fails++
+      if (!firstError) firstError = envoi.error || "unknown error"
       console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
+      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
+      // ne changerait rien et ferait attendre l'utilisateur pour rien.
+      if (envoi.refused) break
+    } else {
+      sent++
     }
     await sleep(1500)
   }
-  if (fails === 10) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : all 10 payloads were refused.`)
+  if (sent === 0 && fails > 0) {
+    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
   }
   await doneress()
 }
@@ -842,16 +858,24 @@ case "invisible": {
   ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
   let fails = 0
+  let sent = 0
+  let firstError = ""
   for (let i = 0; i < 10; i++) {
     const envoi = await VsxBlankNewlaster(rich, target)
     if (envoi && envoi.ok === false) {
       fails++
+      if (!firstError) firstError = envoi.error || "unknown error"
       console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
+      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
+      // ne changerait rien et ferait attendre l'utilisateur pour rien.
+      if (envoi.refused) break
+    } else {
+      sent++
     }
     await sleep(1500)
   }
-  if (fails === 10) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : all 10 payloads were refused.`)
+  if (sent === 0 && fails > 0) {
+    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
   }
   await doneress()
 }
@@ -873,16 +897,24 @@ case "ios-killer": {
   ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
   let fails = 0
+  let sent = 0
+  let firstError = ""
   for (let i = 0; i < 10; i++) {
     const envoi = await VsxBlankNewlaster(rich, target)
     if (envoi && envoi.ok === false) {
       fails++
+      if (!firstError) firstError = envoi.error || "unknown error"
       console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
+      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
+      // ne changerait rien et ferait attendre l'utilisateur pour rien.
+      if (envoi.refused) break
+    } else {
+      sent++
     }
     await sleep(1500)
   }
-  if (fails === 10) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : all 10 payloads were refused.`)
+  if (sent === 0 && fails > 0) {
+    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
   }
   await doneress()
 }
@@ -900,16 +932,24 @@ case "ios-crash": {
   ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
   let fails = 0
+  let sent = 0
+  let firstError = ""
   for (let i = 0; i < 10; i++) {
     const envoi = await VsxBlankNewlaster(rich, target)
     if (envoi && envoi.ok === false) {
       fails++
+      if (!firstError) firstError = envoi.error || "unknown error"
       console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
+      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
+      // ne changerait rien et ferait attendre l'utilisateur pour rien.
+      if (envoi.refused) break
+    } else {
+      sent++
     }
     await sleep(1500)
   }
-  if (fails === 10) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : all 10 payloads were refused.`)
+  if (sent === 0 && fails > 0) {
+    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
   }
   await doneress()
 }
@@ -927,16 +967,24 @@ case "appleios": {
   ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
   let fails = 0
+  let sent = 0
+  let firstError = ""
   for (let i = 0; i < 10; i++) {
     const envoi = await VsxBlankNewlaster(rich, target)
     if (envoi && envoi.ok === false) {
       fails++
+      if (!firstError) firstError = envoi.error || "unknown error"
       console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
+      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
+      // ne changerait rien et ferait attendre l'utilisateur pour rien.
+      if (envoi.refused) break
+    } else {
+      sent++
     }
     await sleep(1500)
   }
-  if (fails === 10) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : all 10 payloads were refused.`)
+  if (sent === 0 && fails > 0) {
+    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
   }
   await doneress()
 }
@@ -955,16 +1003,24 @@ case "blank-ish": {
   ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
 
   let fails = 0
+  let sent = 0
+  let firstError = ""
   for (let i = 0; i < 10; i++) {
     const envoi = await VsxBlankNewlaster(rich, target)
     if (envoi && envoi.ok === false) {
       fails++
+      if (!firstError) firstError = envoi.error || "unknown error"
       console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
+      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
+      // ne changerait rien et ferait attendre l'utilisateur pour rien.
+      if (envoi.refused) break
+    } else {
+      sent++
     }
     await sleep(1500)
   }
-  if (fails === 10) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : all 10 payloads were refused.`)
+  if (sent === 0 && fails > 0) {
+    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
   }
   await doneress()
 }
@@ -1028,11 +1084,13 @@ case "silent": {
 
   let sent = 0
   let fails = 0
+  let firstError = ""
   for (let i = 0; i < count; i++) {
     const envoi = await VsxSilentMessage(rich, target)
     if (envoi && envoi.ok) sent++
     else {
       fails++
+      if (!firstError) firstError = envoi.error || "unknown error"
       console.log(`silent: message ${i + 1}/${count} refusé -`, envoi?.error)
     }
     if (i + 1 < count) await sleep(1200)

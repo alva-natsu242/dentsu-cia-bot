@@ -21,6 +21,7 @@ process.chdir(ROOT);
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const paths = require('./lib/paths');
+const payloadGuard = require('./lib/payload-guard');
 // Session + code hors du dépôt (DATA_DIR sur Render).
 const PAIRING_FILE = paths.PAIRING_FILE;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -371,6 +372,9 @@ const server = http.createServer(async (req, res) => {
         connectedBots: snap.connected,
         maxConnections: snap.max,
         uptime: process.uptime(),
+        // Mémoire du conteneur : permet de voir venir un refus du garde-fou
+        // avant que le noyau ne tue le processus.
+        memory: payloadGuard.stats(),
       });
       return;
     }

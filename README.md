@@ -120,6 +120,9 @@ toujours propre, sur la version déployée. Pour conserver la session, définis
 | `WHATSAPP_NUMBER` | numéro à jumeler automatiquement au démarrage |
 | `PAIR_SECRET` | protège `/api/pair` et `/api/status` |
 | `PURGE_SESSION_ON_BOOT` | `0` conserve la session (image Railway), `1` purge |
+| `PAYLOAD_MAX_MB` | taille maximale d'un message envoyé (défaut `4`) |
+| `PAYLOAD_HEADROOM` | part de la mémoire du conteneur utilisable (défaut `0.7`) |
+| `CONTAINER_MEMORY_MB` | force la limite mémoire si cgroup n'est pas lisible |
 
 ---
 
@@ -169,6 +172,36 @@ Vérification de santé : `GET /healthz`
 
 ```json
 { "ok": true, "bot": true, "ready": true, "connected": true }
+```
+
+---
+
+## Garde-fou d'envoi
+
+Un message trop lourd ne renvoie pas d'erreur : Node alloue, l'encodage proto
+déplie tout, le relay ajoute le base64, et le noyau tue le processus (code 137,
+aucun log). Les 80 jumelages tombent avec lui.
+
+`lib/payload-guard.js` refuse avant d'en arriver là :
+
+- mémoire déjà au-dessus du seuil de sécurité ;
+- message estimé au-delà de `PAYLOAD_MAX_MB` ;
+- un seul envoi lourd à la fois, pour que plusieurs appels ne s'additionnent pas.
+
+Le refus est renvoyé sous la forme `{ ok: false, refused: true, error: "..." }` :
+la commande répond la raison exacte, et le bot reste en ligne. L'état est visible
+dans `GET /healthz` (champ `memory`).
+
+Pour envoyer un message depuis une nouvelle commande, passer par le garde-fou :
+
+```js
+const payloadGuard = require("./lib/payload-guard");
+
+const result = await payloadGuard.send(rich, target, () =>
+  generateWAMessageFromContent(target, proto.Message.fromObject({ conversation: "..." }),
+    { userJid: rich.user.id })
+);
+if (!result.ok) return reply(`Refusé : ${result.error}`);
 ```
 
 ---

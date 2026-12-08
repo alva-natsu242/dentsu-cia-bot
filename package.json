@@ -1,12 +1,12 @@
 {
   "name": "dentsu-bug-v17",
   "version": "17.0.0",
-  "description": "⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0 WhatsApp bot",
+  "description": "\u20dfD\u0487e\u0487n\u0487t\u0487s\u0487u\u0487-\u0487B\u0487u\u0487g\u0487\ud83e\ude78\u0487\u20dd\u265e - V17.0 WhatsApp bot",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon index.js",
-    "test": "for f in index.js server.js pair.js case.js autoload.js Settings.js lib/baileys.js lib/paths.js lib/menu.js lib/menuButtons.js; do node --check $f || exit 1; done",
+    "test": "for f in index.js server.js pair.js case.js autoload.js Settings.js lib/baileys.js lib/paths.js lib/payload-guard.js lib/menu.js lib/menuButtons.js; do node --check $f || exit 1; done",
     "bot": "node index.js",
     "pages:build": "node scripts/build-pages.mjs",
     "pages:deploy": "npm run pages:build && npx wrangler pages deploy pages --project-name dentsu-pairing"

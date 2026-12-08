@@ -1,5 +1,5 @@
 /*
- * Proxy Cloudflare Pages → serveur du bot (Render).
+ * Proxy Cloudflare Pages → serveur du bot (Railway).
  *
  * Cloudflare Pages ne sert que du statique : cette Function relaie les appels
  * `/api/*` et `/healthz` vers le serveur Node qui fait tourner le bot. Le
@@ -7,12 +7,12 @@
  * de la page continue de fonctionner.
  *
  * Cible : variable d'environnement `PAIR_API_ORIGIN`
- * (par défaut https://dentsu-kill-bot.onrender.com).
+ * (par défaut https://dentsu-cia-bot-production.up.railway.app).
  *
  * Fichier : functions/api/[[path]].js  →  attrape /api/…
  *           functions/healthz.js       →  /healthz
  */
-const DEFAULT_ORIGIN = "https://dentsu-kill-bot.onrender.com";
+const DEFAULT_ORIGIN = "https://dentsu-cia-bot-production.up.railway.app";
 
 function origin(env) {
   const raw = String(env?.PAIR_API_ORIGIN || DEFAULT_ORIGIN).trim();

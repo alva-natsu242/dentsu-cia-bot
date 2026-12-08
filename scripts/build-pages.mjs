@@ -4,12 +4,12 @@
  *
  * Cloudflare Pages ne sert que des fichiers statiques : il héberge la page de
  * jumelage, pas le bot. Les appels `/api/*` sont renvoyés vers le serveur Node
- * (Render) par une réécriture `_redirects` (statut 200) : le navigateur reste
+ * (Railway) par une réécriture `_redirects` (statut 200) : le navigateur reste
  * sur le domaine pages.dev, donc pas de CORS et le `?secret=` fonctionne.
  *
  * Utilisation :
  *   npm run pages:build
- *   PAIR_API_HOST=mon-bot.onrender.com npm run pages:build
+ *   PAIR_API_HOST=mon-service.up.railway.app npm run pages:build
  *
  * La page reste la MÊME que celle servie par server.js : une seule source,
  * `public/pairing.html`.
@@ -23,12 +23,12 @@ const SRC = path.join(ROOT, "public", "pairing.html");
 const OUT = path.join(ROOT, "pages");
 
 // Hôte du bot (sans https://). Surchargeable par variable d'environnement.
-const rawHost = String(process.env.PAIR_API_HOST || "dentsu-kill-bot.onrender.com").trim();
+const rawHost = String(process.env.PAIR_API_HOST || "dentsu-cia-bot-production.up.railway.app").trim();
 const HOST = rawHost.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 
 if (!/^[a-z0-9.-]+(:\d+)?$/i.test(HOST)) {
   console.error(`❌ PAIR_API_HOST invalide : "${rawHost}"`);
-  console.error("   Attendu : un nom d'hôte, par exemple dentsu-kill-bot.onrender.com");
+  console.error("   Attendu : un nom d'hôte, par exemple dentsu-cia-bot-production.up.railway.app");
   process.exit(1);
 }
 

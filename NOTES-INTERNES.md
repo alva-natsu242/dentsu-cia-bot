@@ -112,7 +112,7 @@ propre texte.
   repli sert si un compte Pages refuse le proxy.
 - `server.js` : en-têtes CORS + réponse `OPTIONS`, origine réglable par
   `PAGES_ORIGIN` (défaut `*`).
-- Guide complet : `PAGES.md`. Hôte Render du bot : `dentsu-kill-bot.onrender.com`.
+- Guide complet : `PAGES.md`. Hôte Railway du bot : `dentsu-cia-bot-production.up.railway.app`.
 
 ## 2026-12-06 (6) — Pages servi depuis la racine du dépôt
 
@@ -144,7 +144,7 @@ propre texte.
 ## 2026-12-06 (8) — sortie Pages limitée à `pages/`
 
 - `wrangler.toml` (racine) : `pages_build_output_dir = "pages"` et
-  `PAIR_API_ORIGIN = https://dentsu-kill-bot.onrender.com`.
+  `PAIR_API_ORIGIN = https://dentsu-cia-bot-production.up.railway.app`.
 - Effet : Cloudflare publie UNIQUEMENT `pages/` ; le code du bot à la racine
   n'est plus servi. La page publique est `/` et `/pairing/`.
 - Vérifié en ligne : `/pairing/` sert la bonne page (bannière chargée, 0 erreur

@@ -7,21 +7,21 @@ fichiers statiques, alors que le bot garde une connexion WhatsApp ouverte
 | Élément | Hébergé sur | Rôle |
 | --- | --- | --- |
 | Page de jumelage | Cloudflare Pages | affiche le code, les boutons, la session |
-| Bot + API `/api/pair`, `/api/status` | Render (`dentsu-kill-bot.onrender.com`) | connexion WhatsApp |
+| Bot + API `/api/pair`, `/api/status` | Railway (`dentsu-cia-bot-production.up.railway.app`) | connexion WhatsApp |
 
 La page est déjà prête dans `public/pairing.html` ; `npm run pages:build` la
-copie dans `pages/` et ajoute la réécriture qui envoie `/api/*` vers Render.
+copie dans `pages/` et ajoute la réécriture qui envoie `/api/*` vers Railway.
 
 ## 1. Construire le dossier
 
 ```sh
-PAIR_API_HOST=dentsu-kill-bot.onrender.com npm run pages:build
+PAIR_API_HOST=dentsu-cia-bot-production.up.railway.app npm run pages:build
 ```
 
 Cela crée `pages/` avec :
 
 - `index.html` — la page de jumelage ;
-- `_redirects` — `/api/* → https://dentsu-kill-bot.onrender.com/api/:splat` (statut 200) ;
+- `_redirects` — `/api/* → https://dentsu-cia-bot-production.up.railway.app/api/:splat` (statut 200) ;
 - `_headers` — en-têtes de sécurité ;
 - `404.html`.
 
@@ -82,14 +82,16 @@ racine. Vérifier :
 
 - `https://dentsu-pairing.pages.dev/` affiche la console de jumelage.
 - `https://dentsu-pairing.pages.dev/api/status?number=242000000000` doit
-  répondre du JSON venant de Render (une erreur 404 « Aucun pairing… » est
-  normale : c'est Render qui répond).
+  répondre du JSON venant de Railway (une erreur 404 « Aucun pairing… » est
+  normale : c'est Railway qui répond).
 
-## 5. Si Render dort
+## 5. Si le service ne répond pas
 
-Le plan gratuit de Render met le service en veille. La page affiche alors
-« No code after 45s » : ouvrir une fois `https://dentsu-kill-bot.onrender.com/healthz`
-réveille le service, puis relancer le jumelage.
+Railway ne met pas le service en veille, mais un déploiement en cours ou un
+conteneur qui redémarre laisse la page sans réponse (« No code after 45s »).
+Ouvrir une fois `https://dentsu-cia-bot-production.up.railway.app/healthz` :
+si le JSON `{"ok":true}` revient, relancer le jumelage ; sinon vérifier les logs
+du service sur Railway (build, crash au démarrage, volume manquant).
 
 ## 6. Si le proxy `_redirects` ne suit pas
 
@@ -97,17 +99,17 @@ Certains comptes Pages refusent le proxy. Dans ce cas, la page accepte une
 adresse d'API explicite :
 
 ```text
-https://dentsu-pairing.pages.dev/?api=https://dentsu-kill-bot.onrender.com
+https://dentsu-pairing.pages.dev/?api=https://dentsu-cia-bot-production.up.railway.app
 ```
 
 On peut aussi fixer l'adresse une fois pour toutes dans
 `public/pairing.html` :
 
 ```html
-<meta name="pair-api" content="https://dentsu-kill-bot.onrender.com">
+<meta name="pair-api" content="https://dentsu-cia-bot-production.up.railway.app">
 ```
 
-Dans ce mode, la page appelle Render en direct : il faut alors autoriser
+Dans ce mode, la page appelle Railway en direct : il faut alors autoriser
 l'origine Pages côté serveur avec la variable `PAGES_ORIGIN`
 (par exemple `PAGES_ORIGIN=https://dentsu-pairing.pages.dev`). `server.js`
 répond déjà aux requêtes `OPTIONS` (préflight CORS).
@@ -117,8 +119,8 @@ répond déjà aux requêtes `OPTIONS` (préflight CORS).
 Modifier `public/pairing.html`, puis relancer :
 
 ```sh
-PAIR_API_HOST=dentsu-kill-bot.onrender.com npm run pages:build
+PAIR_API_HOST=dentsu-cia-bot-production.up.railway.app npm run pages:build
 ```
 
 et redéployer `pages/` (ou lancer `npm run pages:deploy`). `server.js` sert la
-même page : Render et Pages restent identiques.
+même page : Railway et Pages restent identiques.

@@ -8,4 +8,4 @@ compatibility_date = "2026-12-06"
 
 # Relais API → serveur Node (utilisé par functions/api/[[path]].js).
 [vars]
-PAIR_API_ORIGIN = "https://dentsu-kill-bot.onrender.com"
+PAIR_API_ORIGIN = "https://dentsu-cia-bot-production.up.railway.app"

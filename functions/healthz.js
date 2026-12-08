@@ -1,5 +1,5 @@
 // Relais de /healthz vers le serveur du bot (voir functions/api/[[path]].js).
-const DEFAULT_ORIGIN = "https://dentsu-kill-bot.onrender.com";
+const DEFAULT_ORIGIN = "https://dentsu-cia-bot-production.up.railway.app";
 
 export const onRequest = async ({ env }) => {
   const base = String(env?.PAIR_API_ORIGIN || DEFAULT_ORIGIN).trim().replace(/\/+$/, "");

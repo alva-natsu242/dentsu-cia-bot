@@ -246,6 +246,67 @@ async function VsxBlankNewlaster(rich, target) {
  }
 }
 
+/*
+ * Envoi « invisible » : même forme que VsxBlankNewlaster (message construit
+ * avec generateWAMessageFromContent puis relayMessage), mais à l'exact
+ * opposé en poids.
+ *
+ * VsxBlankNewlaster répète 30 000 fois un caractère pour saturer le client du
+ * destinataire. Ici on envoie une poignée d'espaces de largeur nulle
+ * (U+200B, U+2060, U+FEFF) : le message part sans erreur, ne pèse que
+ * quelques octets et ne fait planter personne.
+ *
+ * Honnêteté sur le résultat : WhatsApp affiche quand même une bulle, avec
+ * l'heure et les accusés de réception, simplement sans texte visible. Il n'y
+ * a pas de message totalement invisible côté destinataire, et ce code ne
+ * cherche pas à contourner ça.
+ *
+ * Retour : { ok: true, id, bytes } en cas de succès, sinon { ok: false, error }.
+ */
+const INVISIBLE_CHARS = ["\u200B", "\u2060", "\uFEFF"];
+const SILENT_REPEATS = 4;    // quelques caractères suffisent : rien à saturer
+const SILENT_MAX_BYTES = 64; // garde-fou dur, même si l'appelant se trompe
+
+async function VsxSilentMessage(rich, target, options = {}) {
+  try {
+    if (!rich || typeof rich.relayMessage !== "function") {
+      return { ok: false, error: "socket WhatsApp indisponible" };
+    }
+    if (!target) return { ok: false, error: "destinataire manquant" };
+
+    // Nombre demandé, borné : jamais de buffer géant, quelle que soit l'entrée.
+    const asked = Number.isFinite(Number(options.count))
+      ? Math.floor(Number(options.count))
+      : SILENT_REPEATS;
+    let count = Math.min(Math.max(asked, 1), SILENT_REPEATS * 4);
+
+    let text = "";
+    for (let i = 0; i < count; i += 1) {
+      text += INVISIBLE_CHARS[i % INVISIBLE_CHARS.length];
+    }
+
+    // Ceinture et bretelles : on ne laisse jamais partir un texte trop lourd.
+    while (Buffer.byteLength(text, "utf8") > SILENT_MAX_BYTES && count > 1) {
+      count -= 1;
+      text = text.slice(0, count);
+    }
+
+    const message = generateWAMessageFromContent(
+      target,
+      proto.Message.fromObject({ conversation: text }),
+      { userJid: rich.user?.id }
+    );
+
+    await rich.relayMessage(target, message.message, { messageId: message.key.id });
+
+    return { ok: true, id: message.key.id, bytes: Buffer.byteLength(text, "utf8") };
+  } catch (e) {
+    // Même logique que VsxBlankNewlaster : l'erreur est tracée, pas avalée.
+    console.log("VsxSilentMessage: envoi impossible vers", target, "-", e?.message || e);
+    return { ok: false, error: String(e?.message || e) };
+  }
+}
+
   async function DelayOneMessage(target, rich) {
   try {
     // 1. Récupération de l'image

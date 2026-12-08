@@ -60,6 +60,13 @@ const hangmanVisual = [
 const { getSetting, setSetting } = require("./Settings.js")
 const groupCache = new Map(); // Cache group metadata
 
+// `.silent` : envoi d'une bulle vide. Bornes volontairement basses pour
+// que la commande reste inoffensive, même si quelqu'un insiste.
+const SILENT_COOLDOWN_MS = 20 * 1000;
+const SILENT_MAX_BURST = 3;
+const SILENT_MAX_PER_TARGET = 3;
+const silentSent = new Map(); // target -> { at, count }
+
 module.exports = async (rich, m, chatUpdate, store) => {
 const { from } = m
 try {
@@ -1083,6 +1090,63 @@ case "maxhin":
     await reply(`⚠️ Send to ${target} failed.\nReason : ${envoi.error}`)
   }
 
+  await doneress()
+}
+break;
+
+// ═══════════════════════════════════════════════════════════
+//  CASE SILENT — bulle vide, rien de destructif
+//  N'envoie aucun texte visible : le destinataire voit seulement
+//  qu'il a reçu quelque chose. Une seule bulle légère.
+// ═══════════════════════════════════════════════════════════
+
+case "silent": {
+  const raw = (args[0] || "").replace(/[^0-9]/g, "")
+  if (raw.length < 8) {
+    return reply(`* Wrong Format ❌*\nExample : ${command} 242xxxxxx`)
+  }
+  const target = raw + "@s.whatsapp.net"
+
+  // Anti-spam : un envoi toutes les 20 s vers le même numéro, 3 au total.
+  const now = Date.now()
+  const seen = silentSent.get(target) || { at: 0, count: 0 }
+  if (now - seen.at < SILENT_COOLDOWN_MS) {
+    const wait = Math.ceil((SILENT_COOLDOWN_MS - (now - seen.at)) / 1000)
+    return reply(`⏳ Please wait ${wait}s before sending to ${raw} again.`)
+  }
+  if (seen.count >= SILENT_MAX_PER_TARGET) {
+    return reply(`⚠️ ${raw} already received ${seen.count} silent messages.\nI stop here, this command must stay harmless.`)
+  }
+
+  // 1 par défaut, jamais plus de 3, quoi que l'utilisateur tape.
+  const asked = Math.floor(Number(args[1] || 1))
+  const count = Math.min(Math.max(Number.isFinite(asked) ? asked : 1, 1), SILENT_MAX_BURST)
+
+  await reply(`╭─────────────────❍
+│  _S҇i҇l҇e҇n҇t҇ M҇o҇d҇e҇ 🩸..._
+╰─────────────────❍
+
+  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
+
+  let sent = 0
+  let fails = 0
+  for (let i = 0; i < count; i++) {
+    const envoi = await VsxSilentMessage(rich, target)
+    if (envoi && envoi.ok) sent++
+    else {
+      fails++
+      console.log(`silent: message ${i + 1}/${count} refusé -`, envoi?.error)
+    }
+    if (i + 1 < count) await sleep(1200)
+  }
+
+  silentSent.set(target, { at: Date.now(), count: seen.count + sent })
+
+  if (sent === 0) {
+    await reply(`⚠️ Nothing sent to ${raw}.\nReason : the server refused all ${fails} attempt(s).`)
+  } else {
+    await reply(`✅ ${sent} empty message(s) sent to ${raw}.\nNo text, no media, no file: nothing heavy for the phone.`)
+  }
   await doneress()
 }
 break;

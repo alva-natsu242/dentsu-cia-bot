@@ -1,5 +1,25 @@
+# What must not enter the Railway image: secrets, sessions, local output.
+
+# Dependencies (reinstalled by npm ci).
 node_modules
-.git
-.data
-richstore/pairing
+npm-debug.log*
 *.log
+
+# Secrets and local configuration.
+.env
+.env.*
+!.env.example
+
+# WhatsApp sessions and pairing codes (they live on the /data volume).
+.data
+/data
+richstore/pairing
+
+# Git history and local credentials.
+.git
+.auth
+.git-credentials
+
+# Working notes and screenshots.
+work/
+artifacts-preview.png

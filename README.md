@@ -4,7 +4,7 @@
 
 **V17.84** · Bot WhatsApp multi-appareils
 
-`Node.js` · `Baileys` · `Pairing code` · `Render ready`
+`Node.js` · `Baileys` · `Pairing code` · `Railway ready`
 
 Développé par **NatsuTech's** & **Alva'sDev 🇨🇬**
 
@@ -119,7 +119,7 @@ toujours propre, sur la version déployée. Pour conserver la session, définis
 | `DATA_DIR` | dossier des sessions (ex. `/var/data`) |
 | `WHATSAPP_NUMBER` | numéro à jumeler automatiquement au démarrage |
 | `PAIR_SECRET` | protège `/api/pair` et `/api/status` |
-| `PURGE_SESSION_ON_BOOT` | `1` purge au démarrage (défaut), `0` conserve |
+| `PURGE_SESSION_ON_BOOT` | `0` conserve la session (image Railway), `1` purge |
 
 ---
 
@@ -132,9 +132,38 @@ npm ci --omit=dev
 node server.js
 ```
 
-- Sur **Render** : New → Web Service → choisis le dépôt, Render détecte le
-  `Dockerfile`. Monte un disque sur `/var/data` et ajoute `DATA_DIR=/var/data`.
-- Sur **Railway** : le `Dockerfile` est également utilisé tel quel.
+### Railway (recommandé)
+
+`railway.json` et le `Dockerfile` sont prêts : Railway ne demande aucun réglage
+de build.
+
+1. **Deploy from GitHub repo** → `alva-natsu242/dentsu-cia-bot`, branche `main`.
+2. **Variables** : `OWNER_PASSWORD` (mot de passe de `/owner`, défaut `alvali`),
+   `PAIR_SECRET` si tu veux protéger `/api/pair`, `MAX_CONNECTIONS` (défaut 80).
+3. **Volume** : monte-le sur `/data`. L'image définit déjà `DATA_DIR=/data` et
+   `PURGE_SESSION_ON_BOOT=0`, donc les sessions WhatsApp survivent aux
+   redéploiements et le bot redémarre connecté.
+4. **Networking** → *Generate domain* pour obtenir l'adresse du site de
+   jumelage.
+
+Healthcheck Railway : `GET /healthz` (300 s de marge au premier démarrage).
+
+```sh
+./scripts/check-railway.sh https://<ton-service>.up.railway.app
+```
+
+Le script vérifie `/healthz`, la page de jumelage et `/owner`, et sort en erreur
+si l'un d'eux ne répond pas.
+
+Pour retrouver le comportement Render (re-jumelage à chaque déploiement),
+définis `PURGE_SESSION_ON_BOOT=1`.
+
+### Render
+
+New → Web Service → choisis le dépôt, Render détecte le `Dockerfile`. Monte un
+disque sur `/var/data` et ajoute `DATA_DIR=/var/data`. Render purge la session à
+chaque redémarrage : `PURGE_SESSION_ON_BOOT=1` y est le défaut de l'image, mets
+`0` si tu veux la conserver.
 
 Vérification de santé : `GET /healthz`
 

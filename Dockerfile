@@ -1,4 +1,7 @@
-# Image Render : Node 20 + ffmpeg (stickers, audio, vidéo).
+# Image Railway : Node 20 + ffmpeg (stickers, audio, video).
+#
+# Railway builds this image and injects PORT itself; the healthcheck declared
+# in railway.json probes /healthz. No build command to type in the dashboard.
 FROM node:20-slim
 
 RUN apt-get update \
@@ -7,19 +10,32 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# .npmrc DOIT être copié AVANT l'installation : il porte legacy-peer-deps=true,
-# sans quoi @mdsockets/baileys (jimp ^0.16) et le jimp ^1.x du bot provoquent
-# un ERESOLVE et le build s'arrête.
+# .npmrc MUST be copied before installing: it carries legacy-peer-deps=true,
+# otherwise @mdsockets/baileys (jimp ^0.16) and the bot's jimp ^1.x fail with
+# ERESOLVE and the build stops.
 COPY package.json package-lock.json* .npmrc* ./
 RUN npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund
 
 COPY . .
 
 ENV NODE_ENV=production
-ENV PORT=10000
-# Purge de session à chaque démarrage : le bot redemande un code et repart
-# sur la version déployée. Mettre PURGE_SESSION_ON_BOOT=0 pour conserver.
-ENV PURGE_SESSION_ON_BOOT=1
-EXPOSE 10000
+
+# Persistent data (WhatsApp sessions, pairing codes). The Railway volume must be
+# mounted at /data; without it the container disk is wiped on each deploy and
+# every number has to be paired again.
+ENV DATA_DIR=/data
+RUN mkdir -p /data/pairing
+
+# Keeping the session is what a volume is for: the bot restarts still linked.
+# Set PURGE_SESSION_ON_BOOT=1 to force a fresh pairing on every deploy.
+ENV PURGE_SESSION_ON_BOOT=0
+
+# Default port outside Railway; Railway provides its own through $PORT.
+ENV PORT=3000
+EXPOSE 3000
+
+# Internal check (Railway also probes /healthz on its side).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["node", "-e", "const p=process.env.PORT||3000;require('http').get('http://127.0.0.1:'+p+'/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
 
 CMD ["node", "server.js"]

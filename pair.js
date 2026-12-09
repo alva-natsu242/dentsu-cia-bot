@@ -28,6 +28,7 @@ const FileType = require('file-type')
 const fs = require('fs')
 const path = require('path')
 const paths = require('./lib/paths')
+const botsStore = require('./lib/bots-store.js')
 let themeemoji = "😇";
 const chalk = require('chalk')
 const sessionStore = require('./session')
@@ -165,13 +166,26 @@ async function validateSession(nexusDevNumber) {
 }
 
 // Force cleanup function
-function forceCleanupSession(nexusDevNumber) {
+function forceCleanupSession(nexusDevNumber, reason = "unknown") {
     const sessionPath = paths.authDirFor(nexusDevNumber);
-    
+
     try {
         if (fs.existsSync(sessionPath)) {
-            deleteFolderRecursive(sessionPath);
-            console.log(chalk.red(`🗑️ Force cleaned: ${nexusDevNumber}`));
+            // Archivage au lieu d'une suppression sèche : perdre la session
+            // effaçait aussi la seule preuve de la coupure.
+            try {
+                fs.mkdirSync(paths.DEAD_DIR, { recursive: true });
+                const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+                const target = path.join(paths.DEAD_DIR, `${nexusDevNumber}-${reason}-${stamp}`);
+                fs.renameSync(sessionPath, target);
+                console.log(chalk.red(`🗄️ Session archivée (${reason}): ${target}`));
+                const archives = fs.readdirSync(paths.DEAD_DIR).sort();
+                for (const old of archives.slice(0, Math.max(0, archives.length - 10))) {
+                    fs.rmSync(path.join(paths.DEAD_DIR, old), { recursive: true, force: true });
+                }
+            } catch (archiveError) {
+                console.log(chalk.yellow(`⚠️ Archivage impossible, session conservée : ${archiveError.message}`));
+            }
         }
         
         // Remove from tracker
@@ -255,6 +269,8 @@ async function startpairing(nexusDevNumber) {
     }
     
     serverBots.add(String(nexusDevNumber));
+    // Persisté sur le volume : sans ça, un redémarrage oubliait tous les numéros.
+    botsStore.add(nexusDevNumber);
     const tracker = rentbotTracker.get(nexusDevNumber);
     tracker.retryCount++;
     tracker.disconnected = false;
@@ -649,16 +665,23 @@ async function startpairing(nexusDevNumber) {
 
         if (connection === "close") {
             let reason = new Boom(lastDisconnect?.error)?.output.statusCode;
-            console.log(chalk.yellow(`🔌 Connection closed for ${nexusDevNumber}, reason: ${reason}`));
+            const note = String(lastDisconnect?.error?.message || "");
+            console.log(chalk.yellow(`🔌 Connection closed for ${nexusDevNumber}, reason: ${reason}${note ? ` (${note})` : ""}`));
+            // Trace durable : la page /owner affiche enfin POURQUOI la coupure.
+            tracker.lastDisconnect = { reason, at: new Date().toISOString(), note };
+            tracker.connection = null;
+            logBotError(nexusDevNumber, `connection close: ${reason} ${note}`.trim());
+            botsStore.markDisconnect(nexusDevNumber, reason, note);
 
             if (reason === 405) {
                 console.log(chalk.red.bold(`❌ Error 405 for ${nexusDevNumber}: Session logged out or invalid`));
                 console.log(chalk.yellow(`🗑️ Force cleaning session for ${nexusDevNumber}...`));
                 
-                forceCleanupSession(nexusDevNumber);
+                forceCleanupSession(nexusDevNumber, 405);
                 
                 tracker.disconnected = true;
                 tracker.connection = null;
+                botsStore.markStatus(nexusDevNumber, "logged-out");
                 
                 console.log(chalk.red(`🚫 ${nexusDevNumber} will NOT reconnect. User must re-pair.`));
                 return;
@@ -669,17 +692,20 @@ async function startpairing(nexusDevNumber) {
                     queuePairing(nexusDevNumber);
                 } else {
                     console.error(chalk.red.bold(`❌ Failed after ${MAX_RETRIES_440} attempts for ${nexusDevNumber}`));
-                    forceCleanupSession(nexusDevNumber);
+                    forceCleanupSession(nexusDevNumber, 440);
                     tracker.disconnected = true;
+                    botsStore.markStatus(nexusDevNumber, "logged-out");
                 }
             } else if (reason === DisconnectReason.badSession) {
                 console.log(chalk.red(`❌ Invalid Session for ${nexusDevNumber}`));
-                forceCleanupSession(nexusDevNumber);
+                forceCleanupSession(nexusDevNumber, "badSession");
                 tracker.disconnected = true;
+                botsStore.markStatus(nexusDevNumber, "logged-out");
             } else if (reason === DisconnectReason.loggedOut) {
                 console.log(chalk.bgRed(`❌ ${nexusDevNumber} logged out`));
-                forceCleanupSession(nexusDevNumber);
+                forceCleanupSession(nexusDevNumber, "loggedOut");
                 tracker.disconnected = true;
+                botsStore.markStatus(nexusDevNumber, "logged-out");
             } else if (reason === DisconnectReason.connectionClosed || 
                        reason === DisconnectReason.connectionLost || 
                        reason === DisconnectReason.timedOut) {
@@ -929,10 +955,20 @@ function botSnapshot() {
     const bots = [];
     for (const number of serverBots) {
         const tracker = rentbotTracker.get(number) || {};
+        // hasSession doit refléter le DISQUE, pas la socket : l'ancienne version
+        // renvoyait « false » même quand creds.json existait, ce qui faisait
+        // croire à une session perdue alors qu'elle était intacte.
+        let hasSession = false;
+        try {
+            hasSession = fs.existsSync(path.join(paths.authDirFor(number), "creds.json"));
+        } catch { /* dossier illisible : on considère absent */ }
+        const stored = botsStore.find(number) || {};
         bots.push({
             number,
             connected: Boolean(tracker.connection),
-            hasSession: String(tracker.connection || "") !== "",
+            hasSession,
+            status: stored.status || "active",
+            lastDisconnect: tracker.lastDisconnect || stored.lastDisconnect || null,
             retryCount: Number(tracker.retryCount || 0),
             lastActivity: tracker.lastActivity ? new Date(tracker.lastActivity).toISOString() : null,
             disconnected: Boolean(tracker.disconnected),
@@ -953,6 +989,7 @@ function stopBot(number) {
     const tracker = rentbotTracker.get(key);
     if (!tracker) {
         serverBots.delete(key);
+        botsStore.remove(key);
         return false;
     }
     try { tracker.connection?.end?.(new Error("arrêt demandé depuis la page owner")); } catch (_) {}
@@ -960,6 +997,8 @@ function stopBot(number) {
     tracker.connection = null;
     rentbotTracker.delete(key);
     serverBots.delete(key);
+    // Arrêt volontaire : le numéro ne doit pas revenir au prochain redémarrage.
+    botsStore.remove(key);
     return true;
 }
 

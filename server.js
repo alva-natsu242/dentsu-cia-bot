@@ -22,6 +22,7 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const paths = require('./lib/paths');
 const payloadGuard = require('./lib/payload-guard');
+const botsStore = require('./lib/bots-store');
 // Session + code hors du dépôt (DATA_DIR sur Render).
 const PAIRING_FILE = paths.PAIRING_FILE;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -160,8 +161,16 @@ async function startBot(number) {
     // le bot croit déjà être enregistré. On repart d'une session propre.
     const sessionDir = paths.authDirFor(number);
     if (fs.existsSync(sessionDir) && !isLinked(number)) {
-      fs.rmSync(sessionDir, { recursive: true, force: true });
-      console.log('[web] ancienne session non liée supprimée pour', number);
+      // Archivage plutôt que suppression : une session « non liée » peut être
+      // une session valide dont creds.json n'a pas encore été réécrit.
+      try {
+        fs.mkdirSync(paths.DEAD_DIR, { recursive: true });
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        fs.renameSync(sessionDir, path.join(paths.DEAD_DIR, `${number}-unlinked-${stamp}`));
+        console.log('[web] ancienne session non liée archivée pour', number);
+      } catch (e) {
+        console.log('[web] archivage impossible, session conservée :', e?.message || e);
+      }
     }
 
     // `startpairing` se résout dès que le socket est créé : ce n'est PAS une
@@ -505,6 +514,36 @@ server.listen(PORT, HOST, () => {
   if (envNumber) {
     console.log('[web] WHATSAPP_NUMBER détecté, couplage au démarrage');
     startBot(envNumber);
+  }
+
+  // Restauration des numéros déjà jumelés.
+  //
+  // Avant, la liste ne vivait qu'en mémoire : chaque redéploiement Railway
+  // repartait sans savoir quels comptes reconnecter. Les sessions restaient sur
+  // le volume, mais personne ne les ouvrait — le bot semblait s'être
+  // « déconnecté tout seul » et il fallait re-jumeler à la main.
+  const saved = botsStore.listActive()
+    .map((bot) => bot.number)
+    // Un numéro sans session valide ne peut pas se reconnecter seul : ouvrir un
+    // socket ne ferait qu'attendre un code que personne ne demande.
+    .filter((number) => {
+      const ok = isLinked(number);
+      if (!ok) console.log('[web] session absente ou expirée pour', number, '- re-jumelage requis');
+      return ok;
+    });
+  if (saved.length) {
+    console.log(`[web] ${saved.length} numéro(s) à restaurer : ${saved.join(', ')}`);
+    // Un par un, avec un délai : 80 sockets ouvertes d'un coup saturent.
+    saved.reduce((chain, number) => chain.then(async () => {
+      if (envNumber && number === envNumber) return; // déjà lancé plus haut
+      try {
+        await startBot(number);
+        console.log('[web] restauré', number);
+      } catch (error) {
+        console.log('[web] restauration impossible pour', number, '-', error?.message || error);
+      }
+      await sleep(1500);
+    }), Promise.resolve());
   }
 });
 

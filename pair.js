@@ -1002,6 +1002,21 @@ function stopBot(number) {
     return true;
 }
 
+/*
+ * Première session réellement connectée.
+ * Sert à /api/check-ban : la vérification doit passer par un vrai socket,
+ * jamais par un socket en cours de connexion (résultat faux garanti).
+ */
+function getLiveSocket() {
+    for (const [number, tracker] of rentbotTracker) {
+        const sock = tracker && tracker.connection;
+        if (sock && sock.ws && sock.ws.readyState === 1 && !tracker.disconnected) {
+            return { number: String(number), sock };
+        }
+    }
+    return null;
+}
+
 function isBotRunning(number) {
     return rentbotTracker.has(String(number || "").replace(/[^0-9]/g, ""));
 }
@@ -1011,5 +1026,6 @@ module.exports.startpairing = startpairing;
 module.exports.botSnapshot = botSnapshot;
 module.exports.stopBot = stopBot;
 module.exports.isBotRunning = isBotRunning;
+module.exports.getLiveSocket = getLiveSocket;
 module.exports.logBotError = logBotError;
 module.exports.MAX_CONNECTIONS = MAX_CONCURRENT_CONNECTIONS;

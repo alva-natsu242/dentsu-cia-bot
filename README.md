@@ -176,17 +176,6 @@ Vérification de santé : `GET /healthz`
 
 ---
 
-## Vérification publique des numéros
-
-`GET /api/check-ban?number=242065141056` répond si un numéro est encore un
-compte WhatsApp enregistré (`onWhatsApp`). C'est la seule information que
-WhatsApp expose : ni motif de bannissement, ni catégorie, ni date.
-
-Protections : cache de 10 minutes par numéro, 20 appels / 10 minutes / IP.
-`CHECK_SECRET` rend le secret obligatoire côté appelant.
-
----
-
 ## Garde-fou d'envoi
 
 Un message trop lourd ne renvoie pas d'erreur : Node alloue, l'encodage proto

@@ -215,27 +215,6 @@ function corsHeaders() {
   };
 }
 
-// Vérification publique : cache et quota, pour ne pas marteler WhatsApp.
-const CHECK_BAN_TTL_MS = 10 * 60 * 1000;
-const CHECK_BAN_WINDOW_MS = 10 * 60 * 1000;
-const CHECK_BAN_MAX_PER_IP = 20;
-const checkBanCache = new Map();
-const checkBanHits = new Map();
-
-function checkBanAllowed(ip) {
-  const key = ip || 'unknown';
-  const now = Date.now();
-  const rec = checkBanHits.get(key) || { since: now, count: 0 };
-  if (now - rec.since > CHECK_BAN_WINDOW_MS) {
-    rec.since = now;
-    rec.count = 0;
-  }
-  rec.count += 1;
-  checkBanHits.set(key, rec);
-  if (checkBanHits.size > 5000) checkBanHits.clear();
-  return rec.count <= CHECK_BAN_MAX_PER_IP;
-}
-
 function json(res, status, body) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -406,90 +385,6 @@ const server = http.createServer(async (req, res) => {
         // avant que le noyau ne tue le processus.
         memory: payloadGuard.stats(),
       });
-      return;
-    }
-
-    /*
-     * POST/GET /api/check-ban — état d'un numéro sur WhatsApp.
-     *
-     * Ce que cette route peut dire, et seulement cela : le numéro est-il
-     * enregistré sur WhatsApp (onWhatsApp). Un compte banni disparaît de cette
-     * liste, donc « absent » signale un compte banni ou jamais utilisé — jamais
-     * une cause, une catégorie ou une date de bannissement, que WhatsApp ne
-     * publie nulle part. Le site affiche « unknown » pour ces champs plutôt que
-     * d'inventer une valeur.
-     *
-     * Protections, parce que la requête sort sur une vraie session : cache de
-     * 10 min par numéro et 20 appels / 10 min / IP. Sans ça, un robot peut
-     * faire interroger WhatsApp en boucle et faire sanctionner le compte.
-     */
-    if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/check-ban') {
-      const cors = corsHeaders();
-
-      // Secret facultatif : s'il est configuré, il devient obligatoire.
-      const expected = String(process.env.CHECK_SECRET || '').trim();
-      if (expected) {
-        const given = String(req.headers['x-check-secret'] || url.searchParams.get('secret') || '').trim();
-        if (given !== expected) {
-          json(res, 401, { error: 'Secret de vérification invalide.' });
-          return;
-        }
-      }
-
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-      if (!checkBanAllowed(ip)) {
-        json(res, 429, { error: 'Trop de vérifications. Réessaie dans quelques minutes.' });
-        return;
-      }
-
-      let raw = String(url.searchParams.get('number') || '').replace(/[^0-9]/g, '');
-      if (!raw && req.method === 'POST') {
-        try {
-          const body = JSON.parse((await readBody(req)) || '{}');
-          raw = String(body.number || '').replace(/[^0-9]/g, '');
-        } catch { /* corps illisible : on garde 400 plus bas */ }
-      }
-
-      if (raw.length < 8 || raw.length > 15) {
-        json(res, 400, { error: 'Numéro invalide : 8 à 15 chiffres attendus (indicatif compris).' });
-        return;
-      }
-
-      const cached = checkBanCache.get(raw);
-      if (cached && Date.now() - cached.at < CHECK_BAN_TTL_MS) {
-        json(res, 200, { ...cached.value, cached: true });
-        return;
-      }
-
-      const live = pairLib.getLiveSocket?.();
-      if (!live) {
-        // Aucune session ouverte : on le dit, on n'invente pas un résultat.
-        json(res, 503, {
-          error: 'Aucune session WhatsApp active sur le serveur. Réessaie dans une minute.',
-          session: null,
-        });
-        return;
-      }
-
-      try {
-        const jid = `${raw}@s.whatsapp.net`;
-        const found = await live.sock.onWhatsApp(jid);
-        const hit = Array.isArray(found) ? found.find((f) => f && f.exists) : null;
-        const value = {
-          number: raw,
-          phone: `+${raw}`,
-          registered: Boolean(hit),
-          status: hit ? 'active' : 'not_found',
-          checkedAt: new Date().toISOString(),
-          session: live.number,
-          source: 'onWhatsApp',
-        };
-        checkBanCache.set(raw, { at: Date.now(), value });
-        json(res, 200, value);
-      } catch (error) {
-        console.log('[check-ban] échec :', error?.message || error);
-        json(res, 502, { error: 'WhatsApp n\'a pas répondu. Réessaie dans un instant.' });
-      }
       return;
     }
 

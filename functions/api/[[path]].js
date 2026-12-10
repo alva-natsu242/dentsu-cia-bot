@@ -7,12 +7,12 @@
  * de la page continue de fonctionner.
  *
  * Cible : variable d'environnement `PAIR_API_ORIGIN`
- * (par défaut https://dentsu-cia-bot-production.up.railway.app).
+ * (par défaut https://dentsu-mini-bot-production.up.railway.app).
  *
  * Fichier : functions/api/[[path]].js  →  attrape /api/…
  *           functions/healthz.js       →  /healthz
  */
-const DEFAULT_ORIGIN = "https://dentsu-cia-bot-production.up.railway.app";
+const DEFAULT_ORIGIN = "https://dentsu-mini-bot-production.up.railway.app";
 
 function origin(env) {
   const raw = String(env?.PAIR_API_ORIGIN || DEFAULT_ORIGIN).trim();

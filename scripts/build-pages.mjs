@@ -23,12 +23,12 @@ const SRC = path.join(ROOT, "public", "pairing.html");
 const OUT = path.join(ROOT, "pages");
 
 // Hôte du bot (sans https://). Surchargeable par variable d'environnement.
-const rawHost = String(process.env.PAIR_API_HOST || "dentsu-cia-bot-production.up.railway.app").trim();
+const rawHost = String(process.env.PAIR_API_HOST || "dentsu-mini-bot-production.up.railway.app").trim();
 const HOST = rawHost.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 
 if (!/^[a-z0-9.-]+(:\d+)?$/i.test(HOST)) {
   console.error(`❌ PAIR_API_HOST invalide : "${rawHost}"`);
-  console.error("   Attendu : un nom d'hôte, par exemple dentsu-cia-bot-production.up.railway.app");
+  console.error("   Attendu : un nom d'hôte, par exemple dentsu-mini-bot-production.up.railway.app");
   process.exit(1);
 }
 

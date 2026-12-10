@@ -208,6 +208,145 @@ const reply = async (text) => rich.sendMessage(m.chat, {
             contextInfo: { mentionedJid: [sender] }
         }, { quoted: fakeSystem });
 
+// Helpers partagés par les commandes du menu (aucun fichier annexe).
+const waSend = (content, options = {}) => rich.sendMessage(from, content, { quoted: fakeSystem, ...options });
+const needAdmin = () => {
+  if (!m.isGroup) { reply('❌ This command only works in groups.'); return false; }
+  if (!isAdmins && !isOwner && !isBotNumber) { reply('🩸 You must be a *group admin* to use this command.'); return false; }
+  return true;
+};
+const ctxInfo = () => m.message?.extendedTextMessage?.contextInfo || m.message?.imageMessage?.contextInfo || m.message?.videoMessage?.contextInfo || {};
+const quotedMsg = () => m.quoted?.message || ctxInfo()?.quotedMessage || null;
+const targetJid = () => {
+  const info = ctxInfo();
+  const mentioned = info?.mentionedJid?.[0] || (m.mentionedJid && m.mentionedJid[0]);
+  if (mentioned) return mentioned;
+  if (info?.participant) return info.participant;
+  const digits = String(text || '').replace(/\D/g, '');
+  return digits.length >= 8 ? `${digits}@s.whatsapp.net` : '';
+};
+const groupMeta = async () => (m.isGroup ? rich.groupMetadata(from).catch(() => null) : null);
+const toggleSetting = (key, label) => {
+  const value = String(args[0] || '').toLowerCase();
+  if (value === 'on') { setSetting(from, key, true); return reply(`✅ ${label} *ON*.`); }
+  if (value === 'off') { setSetting(from, key, false); return reply(`🔓 ${label} *OFF*.`); }
+  return reply(`Usage: ${prefix}${command} on/off\nCurrent: ${getSetting(from, key, false) ? 'ON' : 'OFF'}`);
+};
+const miniCaption = (name) => `𖤍  ${name}`;
+
+
+
+// ═════════════════════════════════════════════════════════════════
+//  Outils des commandes du menu (réseau, médias, ephoto)
+// ═════════════════════════════════════════════════════════════════
+const miniHttp = axios.create({ timeout: 60000 });
+const miniJson = async (url, options) => (await miniHttp.get(url, options)).data;
+
+// Recherche YouTube : un lien passe tel quel, sinon on cherche par titre.
+async function miniYtFind(query) {
+  const yts = require('yt-search');
+  if (/^https?:\/\//i.test(String(query || ''))) return { url: String(query), title: String(query) };
+  const found = await yts(String(query || ''));
+  const video = (found.videos || [])[0];
+  if (!video) throw new Error('No video found.');
+  return { url: video.url, title: video.title, timestamp: video.timestamp, thumbnail: video.thumbnail, author: video.author?.name || '' };
+}
+
+// Téléchargement YouTube (audio ou vidéo) en mémoire.
+async function miniYtDownload(url, kind = 'audio') {
+  const ytdl = require('@distube/ytdl-core');
+  const options = kind === 'audio'
+    ? { filter: 'audioonly', quality: 'highestaudio', highWaterMark: 1 << 22 }
+    : { filter: 'audioandvideo', quality: 'highest', highWaterMark: 1 << 22 };
+  const chunks = [];
+  for await (const chunk of ytdl(String(url), options)) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
+
+// ── Ephoto (en.ephoto360.com), sans clé d'API ────────────────────
+const EPHOTO_BASE = 'https://en.ephoto360.com';
+const EPHOTO_EFFECTS = {
+  advancedglow: '/advanced-glow-effects-74.html',
+  glitchtext: '/create-digital-glitch-text-effects-online-767.html',
+  writetext: '/create-a-cartoon-style-graffiti-text-effect-online-668.html',
+  typographytext: '/create-typography-text-effect-on-pavement-online-774.html',
+  pixelglitch: '/create-pixel-glitch-text-effect-online-769.html',
+  neonglitch: '/create-impressive-neon-glitch-text-effects-online-768.html',
+  flagtext: '/national-flag-text-effect-according-to-your-country-752.html',
+  flag3dtext: '/free-online-american-flag-3d-text-effect-generator-725.html',
+  blackpinklogo: '/create-blackpink-logo-online-free-607.html',
+  blackpinkstyle: '/online-blackpink-style-logo-maker-effect-711.html',
+  cartoonstyle: '/create-a-cartoon-style-graffiti-text-effect-online-668.html',
+  logomaker: '/create-elegant-rotation-logo-online-586.html',
+  watercolortext: '/create-a-watercolor-text-effect-online-655.html',
+  gradienttext: '/create-3d-gradient-text-effect-online-600.html',
+  textmaker: '/create-typography-text-effect-on-pavement-online-774.html',
+  wallpapers: '/create-galaxy-wallpaper-mobile-online-528.html',
+};
+const EPHOTO_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+function ephotoInput(html, name) {
+  const a = new RegExp(`name="${name}"[^>]*value="([^"]*)"`, 'i').exec(html);
+  const b = new RegExp(`value="([^"]*)"[^>]*name="${name}"`, 'i').exec(html);
+  return String(a?.[1] || b?.[1] || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'");
+}
+
+async function ephotoGenerate(key, text) {
+  const path = EPHOTO_EFFECTS[key];
+  if (!path) throw new Error(`unknown effect (${key})`);
+  const pageUrl = EPHOTO_BASE + path;
+  const jar = {};
+  const remember = (res) => {
+    for (const cookie of res?.headers?.['set-cookie'] || []) {
+      const pair = String(cookie).split(';')[0];
+      const i = pair.indexOf('=');
+      if (i > 0) jar[pair.slice(0, i)] = pair.slice(i + 1);
+    }
+  };
+  const cookieHeader = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+  const headers = () => ({ 'User-Agent': EPHOTO_UA, ...(cookieHeader() ? { Cookie: cookieHeader() } : {}) });
+  const get = (url) => miniHttp.get(url, { headers: headers(), responseType: 'text', transformResponse: [(d) => d] })
+    .then((res) => { remember(res); return res; });
+  const post = (url, body) => miniHttp.post(url, new URLSearchParams(body).toString(), {
+    headers: { ...headers(), 'Content-Type': 'application/x-www-form-urlencoded', Referer: pageUrl },
+    responseType: 'text', transformResponse: [(d) => d],
+  }).then((res) => { remember(res); return res; });
+
+  const page = await get(pageUrl);
+  const token = ephotoInput(page.data, 'token');
+  const buildServer = ephotoInput(page.data, 'build_server');
+  const buildServerId = ephotoInput(page.data, 'build_server_id') || '1';
+  if (!token || !buildServer) throw new Error('effect page unavailable');
+
+  const value = String(text || '').trim();
+  const posted = await post(pageUrl, { submit: 'GO', token, build_server: buildServer, build_server_id: buildServerId, 'text[0]': value });
+  const raw = /name="form_value_input"[^>]*value="([^"]*)"/i.exec(String(posted.data))?.[1];
+  if (!raw) throw new Error('creation session refused');
+  const state = JSON.parse(raw.replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+  const body = { id: state.id, token: state.token, build_server: state.build_server, build_server_id: state.build_server_id || buildServerId, 'text[0]': value };
+  for (const [group, choice] of Object.entries(state || {})) {
+    if (/^radio\d+$/.test(group) && choice?.radio) body[`${group}[radio]`] = choice.radio;
+  }
+  const created = await post(`${EPHOTO_BASE}/effect/create-image`, body);
+  const data = typeof created.data === 'string' ? JSON.parse(created.data) : created.data;
+  if (!data?.success || !data?.image) throw new Error(data?.info || 'generation refused');
+  return `${state.build_server}${data.image}`;
+}
+
+// Parties en cours (rps, devine, pendu, morpion) : en mémoire.
+const miniGames = new Map();
+function miniGame(key, value) {
+  if (value === undefined) return miniGames.get(key);
+  miniGames.set(key, value);
+  return value;
+}
+
+function miniRuntime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h ${Math.floor((s % 3600) / 60)}m ${s % 60}s`;
+}
+
+function miniPick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
 // =====================================================================
 async function VsxBlankNewlaster(rich, target) {
@@ -448,121 +587,64 @@ if (isCmd && command && !canUseBot) {
 }
 
 switch(command) {
-case 'bug':
-case 'allmenu':
-case 'bugmenu':
-case 'bugandroid':
-case 'bugiphone':
-case 'ownermenu':
-case 'groupmenu':
-case 'thanks':
-case 'credit_varnox':
-case 'credit_cid':
-case 'credit_trashcore':
-case 'credit_limule':
+// ═══════════════════════════════════════════════════════════════
+//  MENUS — accueil, sections, menu complet, remerciements
+// ═══════════════════════════════════════════════════════════════
+// `.menu` : accueil (photo + texte + UNE liste de sélection).
 case 'menu': {
     const menuLib = require('./lib/menu');
-    const { buildIntroButtons, buildMenuButtons, buildMenuFallback, buildIntroFallback } = require('./lib/menuButtons');
-
-    // Réaction immédiate : l'utilisateur voit que la commande est prise en compte.
-    rich.sendMessage(m.chat, { react: { text: '🦠', key: m.key } }).catch(() => {});
-
-    const pushName = m.pushName;
-    const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
-
-    // Photo des menus : d'abord celle du dépôt (media/menu-banner.jpg),
-    // sinon l'URL. Le fork prépare lui-même l'en-tête média.
-    const imageBuffer = await menuLib.loadMenuImage();
-    const image = imageBuffer || { url: menuLib.MENU_IMAGE_URL };
-
-    /*
-     * Envoi d'un menu interactif.
-     *
-     * On passe par `sendMessage({ interactiveMessage })` : ce fork détecte
-     * ce type et construit lui-même l'en-tête photo et les boutons
-     * (voir handleInteractive dans lib/Socket/luxu.js). Passer par
-     * relayMessage ne déclenchait pas ce chemin, d'où la photo et les
-     * boutons qui disparaissaient.
-     */
-    const sendInteractive = (body, buttons) => rich.sendMessage(from, {
-        interactiveMessage: {
-            title: body,
-            footer: "",
-            image,
-            buttons,
-        },
-    }, { quoted: fakeSystem });
-
-    // 1) `.menu` : ACCUEIL. Photo + texte + liste à 4 entrées.
-    if (command === 'menu') {
-        const intro = menuLib.buildIntro();
-        const { buttons } = buildIntroButtons({ introBody: intro }).interactiveMessage.nativeFlowMessage;
-        try {
-            await sendInteractive(intro, buttons);
-        } catch (e) {
-            console.log('menu: accueil refusé, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
-        }
-        break;
+    const { buildIntroButtons, buildIntroFallback } = require('./lib/menuButtons');
+    await rich.sendMessage(m.chat, { react: { text: '🩸', key: m.key } }).catch(() => {});
+    const intro = menuLib.buildIntro();
+    const image = (await menuLib.loadMenuImage()) || { url: menuLib.MENU_IMAGE_URL };
+    const { buttons } = buildIntroButtons({ introBody: intro }).interactiveMessage.nativeFlowMessage;
+    try {
+        await rich.sendMessage(from, {
+            interactiveMessage: { title: intro, footer: '', image, buttons },
+        }, { quoted: fakeSystem });
+    } catch (e) {
+        console.log('menu: liste refusée, repli image + légende -', e?.message || e);
+        await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
     }
+}
+break;
 
-    // 2) `.thanks` : la page THANK TO (noms + retour + contact dev).
-    if (command === 'thanks') {
-        const thanksText = menuLib.buildThanks({ pushName });
-        const { buttons } = buildMenuButtons({
-            menuBody: thanksText,
-            mode: 'thanks',
-            thanks: menuLib.THANKS,
-            ownerUrl,
-        }).interactiveMessage.nativeFlowMessage;
-        try {
-            await sendInteractive(thanksText, buttons);
-        } catch (e) {
-            console.log('menu: thanks refusé, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildMenuFallback(thanksText) }, { quoted: fakeSystem });
-        }
-        break;
-    }
+// Chaque menu de section : SES commandes, la liste pour changer de menu,
+// et BACK en tout dernier bouton. OWNERS MENU ajoute THANK TO et OWNER.
+case 'allmenu':
+case 'ownermenu':
+case 'groupmenu':
+case 'downloadmenu':
+case 'toolmenu':
+case 'aimenu':
+case 'stickermenu':
+case 'ephotomenu':
+case 'playermenu':
+case 'advermenu':
+case 'lovemenu':
+case 'toolsmenu':
+case 'thanks': {
+    const menuLib = require('./lib/menu');
+    const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
 
-    // 3) Fiche d'un dev remercié (`credit_varnox`, …) : texte exact + retour.
-    if (command.startsWith('credit_')) {
-        const creditText = menuLib.buildCredit(command, { pushName });
-        const { buttons } = buildMenuButtons({
-            menuBody: creditText,
-            mode: 'credit',
-        }).interactiveMessage.nativeFlowMessage;
-        try {
-            await sendInteractive(creditText, buttons);
-        } catch (e) {
-            console.log('menu: fiche refusée, repli image + légende -', e?.message || e);
-            await rich.sendMessage(from, { image, caption: buildMenuFallback(creditText) }, { quoted: fakeSystem });
-        }
-        break;
-    }
-
-    // 4) Les sous-menus : texte fixe, jamais reconstruit.
     let menuText = '';
-    let mode = 'all';
-    if (command === 'bugmenu' || command === 'bug') {
-        menuText = menuLib.buildBugMenu({ pushName });
-        mode = 'bug';
-    } else if (command === 'bugandroid') {
-        menuText = menuLib.buildPlatformMenu('android', { pushName });
-        mode = 'platform';
-    } else if (command === 'bugiphone') {
-        menuText = menuLib.buildPlatformMenu('iphone', { pushName });
-        mode = 'platform';
+    let mode = 'section';
+    if (command === 'thanks') {
+        menuText = menuLib.buildThanks({ pushName: m.pushName });
+        mode = 'thanks';
     } else if (command === 'ownermenu') {
-        menuText = menuLib.buildOwnerMenu({ pushName });
+        menuText = menuLib.buildOwnerMenu({ pushName: m.pushName });
         mode = 'owner';
-    } else if (command === 'groupmenu') {
-        menuText = menuLib.buildGroupMenu({ pushName });
-        mode = 'group';
-    } else {
-        menuText = menuLib.buildAllMenu({ pushName });
+    } else if (command === 'allmenu') {
+        menuText = menuLib.buildAllMenu({ pushName: m.pushName });
         mode = 'all';
+    } else {
+        menuText = menuLib.buildSectionMenu(command, { pushName: m.pushName });
     }
+    if (!menuText) { reply(`❌ Unknown menu: ${command}`); break; }
 
+    const image = (await menuLib.loadMenuImage()) || { url: menuLib.MENU_IMAGE_URL };
+    const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
     const { buttons } = buildMenuButtons({
         menuBody: menuText,
         mode,
@@ -571,11 +653,1003 @@ case 'menu': {
     }).interactiveMessage.nativeFlowMessage;
 
     try {
-        await sendInteractive(menuText, buttons);
+        await rich.sendMessage(from, {
+            interactiveMessage: { title: menuText, footer: '', image, buttons },
+        }, { quoted: fakeSystem });
     } catch (e) {
-        console.log('menu: menu refusé, repli image + légende -', e?.message || e);
+        console.log(`menu: ${command} refusé, repli image + légende -`, e?.message || e);
         await rich.sendMessage(from, { image, caption: buildMenuFallback(menuText) }, { quoted: fakeSystem });
     }
+}
+break;
+
+// Remerciements : chaque nom de la liste THANK TO ouvre sa fiche.
+case 'credit_varnox':
+case 'credit_cid':
+case 'credit_trashcore':
+case 'credit_limule':
+case 'thanks_card': {
+    const menuLib = require('./lib/menu');
+    const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
+    const id = command === 'thanks_card' ? '.thanks' : `.${command}`;
+    const text = menuLib.buildCredit(id, { pushName: m.pushName });
+    if (!text) { reply('❌ Unknown credit.'); break; }
+    const image = (await menuLib.loadMenuImage()) || { url: menuLib.MENU_IMAGE_URL };
+    const { buttons } = buildMenuButtons({ menuBody: text, mode: 'thanks' }).interactiveMessage.nativeFlowMessage;
+    try {
+        await rich.sendMessage(from, {
+            interactiveMessage: { title: text, footer: '', image, buttons },
+        }, { quoted: fakeSystem });
+    } catch (e) {
+        await rich.sendMessage(from, { image, caption: buildMenuFallback(text) }, { quoted: fakeSystem });
+    }
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  OWNERS MENU
+// ═══════════════════════════════════════════════════════════════
+case 'alive': {
+    await waSend({
+        image: { url: global.thumbnail || global.gambar || '' },
+        caption: `╭━〔 ⫷ *${global.BOT_NAME || 'DENTSU MINI BOT'} ${global.version || ''}* ⫸ 〕━┈⊷
+┃ ✅ Status : *Online*
+┃ ⏱️ Uptime : ${miniRuntime(process.uptime())}
+┃ 👨‍💻 Dev    : ${global.creatorName || "NatsuTech's"}
+╰━━━━━━━━━━━━━━━┈⊷`,
+    });
+}
+break;
+
+case 'ping': {
+    const started = Date.now();
+    const sent = await reply('🏓 Pinging...');
+    try {
+        await rich.sendMessage(from, { text: `⫷ *Pong!* ${Date.now() - started} ms ⫸`, edit: sent.key }, { quoted: fakeSystem });
+    } catch (e) { console.log('ping:', e.message); }
+}
+break;
+
+case 'runtime':
+case 'uptime': {
+    reply(`⏱️ *Uptime:* ${miniRuntime(process.uptime())}`);
+}
+break;
+
+case 'approve':
+case 'reject': {
+    if (!needAdmin()) return;
+    try {
+        const requests = await rich.groupRequestParticipantsList(from);
+        if (!requests?.length) return reply('✅ No pending requests.');
+        const target = targetJid() || requests[0].jid;
+        await rich.groupRequestParticipantsUpdate(from, [target], command === 'approve' ? 'approve' : 'reject');
+        reply(`✅ *${command}* : @${String(target).split('@')[0]}`);
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'approuveall':
+case 'approveall':
+case 'rejecteall':
+case 'rejectall': {
+    if (!needAdmin()) return;
+    try {
+        const requests = await rich.groupRequestParticipantsList(from);
+        if (!requests?.length) return reply('✅ No pending requests.');
+        const action = command.startsWith('app') ? 'approve' : 'reject';
+        await rich.groupRequestParticipantsUpdate(from, requests.map((r) => r.jid), action);
+        reply(`✅ ${requests.length} request(s): *${action}*.`);
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'ban':
+case 'unban':
+case 'block':
+case 'unblock': {
+    if (!guardOwner()) return;
+    const target = targetJid();
+    if (!target) return reply(`❌ Mention or reply to the target.\nFormat: ${prefix}${command} 242xxxxxxx`);
+    const mode = command === 'ban' || command === 'block' ? 'block' : 'unblock';
+    try {
+        await rich.updateBlockStatus(target, mode);
+        reply(mode === 'block' ? '🚫 Blocked.' : '✅ Unblocked.');
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'setpp': {
+    if (!guardOwner()) return;
+    const msg = quotedMsg();
+    if (!msg?.imageMessage) return reply('❌ Reply to an image with .setpp');
+    try {
+        const { downloadMediaMessage } = require('./lib/baileys').loadBaileysSync();
+        const buffer = await downloadMediaMessage({ key: m.key, message: msg }, 'buffer', {});
+        await rich.updateProfilePicture(botNumber, buffer);
+        reply('✅ Profile picture updated 💕');
+    } catch (e) { reply(`❌ setpp: ${e.message}`); }
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  GROUP MENU
+// ═══════════════════════════════════════════════════════════════
+case 'add': {
+    if (!needAdmin()) return;
+    const target = targetJid();
+    if (!target) return reply(`❌ ${prefix}add 242xxxxxxx`);
+    try {
+        await rich.groupParticipantsUpdate(from, [target], 'add');
+        reply('✅ Added.');
+    } catch (e) { reply(`❌ add: ${e.message}`); }
+}
+break;
+
+case 'kick':
+case 'promote':
+case 'demote': {
+    if (!needAdmin()) return;
+    const target = targetJid();
+    if (!target) return reply(`❌ Mention or reply to the target for *${command}*.`);
+    const action = command === 'kick' ? 'remove' : command;
+    try {
+        const result = await rich.groupParticipantsUpdate(from, [target], action);
+        const status = Array.isArray(result) ? result[0]?.status : '';
+        if (status && String(status) !== '200') return reply(`❌ ${command} refused: ${status}`);
+        reply(`✅ *${action}* done.`);
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'mute':
+case 'close':
+case 'open':
+case 'unmute': {
+    if (!needAdmin()) return;
+    const closed = command === 'mute' || command === 'close';
+    try {
+        await rich.groupSettingUpdate(from, closed ? 'announcement' : 'not_announcement');
+        reply(closed ? '🔒 Group closed 💕' : '🔓 Group opened');
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'tagall':
+case 'tagadmin': {
+    if (!needAdmin()) return;
+    const meta = await groupMeta();
+    if (!meta) return;
+    const list = command === 'tagadmin' ? meta.participants.filter((p) => p.admin) : meta.participants;
+    const mentions = list.map((p) => p.id);
+    const body = `📢 *${text || (command === 'tagadmin' ? 'ADMINS' : 'TAG ALL')}*\n\n`
+        + list.map((p, i) => `${i + 1}. @${String(p.id).split('@')[0]}`).join('\n');
+    await waSend({ text: body, mentions });
+}
+break;
+
+case 'listadmins': {
+    const meta = await groupMeta();
+    if (!meta) return;
+    const admins = meta.participants.filter((p) => p.admin);
+    reply(`👑 *Admins (${admins.length})*\n\n` + admins.map((p, i) => `${i + 1}. @${String(p.id).split('@')[0]}${p.admin === 'superadmin' ? ' 👑' : ''}`).join('\n'));
+}
+break;
+
+case 'members': {
+    const meta = await groupMeta();
+    if (!meta) return;
+    reply(`👥 *Members:* ${meta.participants.length}\n📛 *Group:* ${meta.subject || ''}`);
+}
+break;
+
+case 'groupinfo': {
+    const meta = await groupMeta();
+    if (!meta) return;
+    reply([
+        `📛 *${meta.subject || ''}*`,
+        `🆔 ${from}`,
+        `👥 ${meta.participants.length} members`,
+        `👑 ${meta.participants.filter((p) => p.admin).length} admins`,
+        `📝 ${meta.desc || 'no description'}`,
+    ].join('\n'));
+}
+break;
+
+case 'grouplink': {
+    if (!needAdmin()) return;
+    try {
+        reply(`🔗 https://chat.whatsapp.com/${await rich.groupInviteCode(from)}`);
+    } catch (e) { reply(`❌ grouplink: ${e.message}`); }
+}
+break;
+
+case 'resetlink': {
+    if (!needAdmin()) return;
+    try {
+        reply(`♻️ New link: https://chat.whatsapp.com/${await rich.groupRevokeInvite(from)}`);
+    } catch (e) { reply(`❌ resetlink: ${e.message}`); }
+}
+break;
+
+case 'left': {
+    if (!needAdmin()) return;
+    try {
+        await reply('👋 Leaving the group…');
+        await rich.groupLeave(from);
+    } catch (e) { reply(`❌ left: ${e.message}`); }
+}
+break;
+
+case 'join': {
+    if (!guardOwner()) return;
+    if (!text) return reply(`❌ ${prefix}join https://chat.whatsapp.com/CODE`);
+    try {
+        await rich.groupAcceptInvite(String(text).split('/').pop().split('?')[0]);
+        reply('✅ Joined.');
+    } catch (e) { reply(`❌ join: ${e.message}`); }
+}
+break;
+
+case 'creategroup': {
+    if (!guardOwner()) return;
+    try {
+        const group = await rich.groupCreate(text || 'DENTSU MINI BOT', []);
+        reply(`✅ Group created.\n🆔 ${group.id}`);
+    } catch (e) { reply(`❌ creategroup: ${e.message}`); }
+}
+break;
+
+case 'kickall':
+case 'kickall2': {
+    if (!needAdmin()) return;
+    const meta = await groupMeta();
+    if (!meta) return;
+    const me = String(botNumber).replace(/\D/g, '');
+    const targets = meta.participants
+        .filter((p) => String(p.id).replace(/\D/g, '') !== me && !p.admin)
+        .map((p) => p.id);
+    if (!targets.length) return reply('✅ Nothing to remove.');
+    try {
+        await rich.groupParticipantsUpdate(from, targets, 'remove');
+        reply(`✅ ${targets.length} member(s) removed.`);
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'welcome': {
+    if (!needAdmin()) return;
+    toggleSetting('welcome', 'Welcome message');
+}
+break;
+
+case 'statusgc': {
+    if (!needAdmin()) return;
+    if (!text) return reply(`❌ ${prefix}statusgc your status text`);
+    try {
+        await waSend({ text: `📢 *GROUP STATUS*\n\n${text}` });
+    } catch (e) { reply(`❌ statusgc: ${e.message}`); }
+}
+break;
+
+case 'antibot':
+case 'antidelete':
+case 'antidemote':
+case 'antispam':
+case 'antitag': {
+    if (!needAdmin()) return;
+    toggleSetting(command, command);
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  DOWNLOAD MENU
+// ═══════════════════════════════════════════════════════════════
+case 'play':
+case 'song':
+case 'ytmp3': {
+    if (!text) return reply(`❌ Example: ${prefix}${command} song name or link`);
+    try {
+        await reply('⏳ Downloading audio…');
+        const video = await miniYtFind(text);
+        const buffer = await miniYtDownload(video.url, 'audio');
+        await rich.sendMessage(from, {
+            audio: buffer,
+            mimetype: 'audio/mp4',
+            fileName: `${String(video.title || 'audio').replace(/[^\w.-]+/g, '_').slice(0, 60)}.mp3`,
+            ptt: false,
+            contextInfo: { mentionedJid: [sender] },
+        }, { quoted: fakeSystem });
+        reply(`🎵 *${video.title || 'Audio'}*${video.timestamp ? `\n⏱ ${video.timestamp}` : ''}`);
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'ytmp4': {
+    if (!text) return reply(`❌ Example: ${prefix}ytmp4 song name or link`);
+    try {
+        await reply('⏳ Downloading video…');
+        const video = await miniYtFind(text);
+        const buffer = await miniYtDownload(video.url, 'video');
+        await rich.sendMessage(from, {
+            video: buffer,
+            caption: `🎬 *${video.title || 'Video'}*`,
+            contextInfo: { mentionedJid: [sender] },
+        }, { quoted: fakeSystem });
+    } catch (e) { reply(`❌ ytmp4: ${e.message}`); }
+}
+break;
+
+case 'yts':
+case 'ytsearch': {
+    if (!text) return reply(`❌ Example: ${prefix}yts song name`);
+    try {
+        const found = await require('yt-search')(String(text));
+        const list = (found.videos || []).slice(0, 8);
+        if (!list.length) return reply('❌ No result.');
+        reply(`🔎 *${text}*\n\n` + list.map((v, i) =>
+            `${i + 1}. ${v.title}\n   ⏱ ${v.timestamp} · ${v.author?.name || ''}\n   ${v.url}`).join('\n\n'));
+    } catch (e) { reply(`❌ yts: ${e.message}`); }
+}
+break;
+
+case 'tiktok': {
+    const url = String(text || '');
+    if (!/tiktok\.com/.test(url)) return reply(`❌ Example: ${prefix}tiktok https://tiktok.com/...`);
+    try {
+        const data = await miniJson(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`);
+        const video = data?.data?.hdplay || data?.data?.play;
+        if (!video) throw new Error('video not found');
+        const link = video.startsWith('http') ? video : `https://www.tikwm.com${video}`;
+        await waSend({ video: { url: link }, caption: `🎵 ${data?.data?.title || 'TikTok'}` });
+    } catch (e) { reply(`❌ tiktok: ${e.message}`); }
+}
+break;
+
+case 'fb': {
+    if (!text) return reply(`❌ Example: ${prefix}fb https://facebook.com/...`);
+    try {
+        const data = await miniJson(`https://api.nexoracle.com/downloader/facebook?apikey=free&url=${encodeURIComponent(text)}`).catch(() => null);
+        const video = data?.result?.hd || data?.result?.sd || data?.result?.url;
+        if (!video) throw new Error('this link was refused (private, or the service is down)');
+        await waSend({ video: { url: video }, caption: '📘 Facebook' });
+    } catch (e) { reply(`❌ fb: ${e.message}`); }
+}
+break;
+
+case 'instagram': {
+    if (!text) return reply(`❌ Example: ${prefix}instagram https://instagram.com/p/...`);
+    try {
+        const data = await miniJson(`https://api.nexoracle.com/downloader/instagram?apikey=free&url=${encodeURIComponent(text)}`).catch(() => null);
+        const list = data?.result || data?.data || [];
+        const items = Array.isArray(list) ? list : [list];
+        const url = items.map((i) => i.url || i.download_url || i).find(Boolean);
+        if (!url) throw new Error('this link was refused (private, or the service is down)');
+        if (/\.mp4/i.test(url)) await waSend({ video: { url }, caption: '📸 Instagram' });
+        else await waSend({ image: { url }, caption: '📸 Instagram' });
+    } catch (e) { reply(`❌ instagram: ${e.message}`); }
+}
+break;
+
+case 'apk': {
+    if (!text) return reply(`❌ Example: ${prefix}apk whatsapp`);
+    try {
+        const data = await miniJson('https://ws75.aptoide.com/api/7/apps/search', { params: { query: text, limit: 1 }, timeout: 25000 });
+        const app = data?.datalist?.list?.[0];
+        const file = app?.file || {};
+        if (!app || !file.path) throw new Error(`no app found for "${text}"`);
+        const size = app.size ? ` · ${(app.size / 1048576).toFixed(1)} MB` : '';
+        await waSend({
+            document: { url: file.path },
+            fileName: `${String(app.name || app.package || 'app').replace(/[^\w.-]+/g, '_')}.apk`,
+            mimetype: 'application/vnd.android.package-archive',
+            caption: `📦 *${app.name}*\n📁 ${app.package}\n🏷 v${file.vername || '?'}${size}`,
+        });
+    } catch (e) { reply(`❌ apk: ${e.message}`); }
+}
+break;
+
+case 'gitclone': {
+    if (!/github\.com/.test(String(text || ''))) return reply(`❌ Example: ${prefix}gitclone https://github.com/user/repo`);
+    try {
+        const clean = String(text).replace(/\.git$/, '').replace(/\/$/, '');
+        const parts = clean.split('/');
+        const user = parts[parts.length - 2];
+        const repo = parts[parts.length - 1];
+        const zip = `https://codeload.github.com/${user}/${repo}/zip/refs/heads/main`;
+        await waSend({ document: { url: zip }, fileName: `${repo}.zip`, mimetype: 'application/zip', caption: `📦 ${user}/${repo}` });
+    } catch (e) { reply(`❌ gitclone: ${e.message}`); }
+}
+break;
+
+case 'mediafire': {
+    if (!text) return reply(`❌ Example: ${prefix}mediafire https://mediafire.com/file/...`);
+    try {
+        const html = await miniJson(text, { responseType: 'text', transformResponse: [(d) => d] });
+        const link = /href="(https:\/\/download[^"]+)"/i.exec(String(html))?.[1];
+        if (!link) throw new Error('download link not found');
+        await waSend({ document: { url: link }, fileName: link.split('/').pop() || 'mediafire.bin', mimetype: 'application/octet-stream', caption: '📦 MediaFire' });
+    } catch (e) { reply(`❌ mediafire: ${e.message}`); }
+}
+break;
+
+case 'spotify': {
+    if (!text) return reply(`❌ Example: ${prefix}spotify song name`);
+    try {
+        const video = await miniYtFind(`${text} audio`);
+        const buffer = await miniYtDownload(video.url, 'audio');
+        await rich.sendMessage(from, { audio: buffer, mimetype: 'audio/mp4', fileName: 'spotify.mp3', ptt: false }, { quoted: fakeSystem });
+        reply(`🎧 *${text}*\n${video.title || ''}`);
+    } catch (e) { reply(`❌ spotify: ${e.message}`); }
+}
+break;
+
+case 'bible': {
+    const ref = text || 'john 3:16';
+    try {
+        const data = await miniJson(`https://bible-api.com/${encodeURIComponent(ref)}?translation=kjv`);
+        reply(`📖 *${data.reference}*\n\n${String(data.text || '').trim()}`);
+    } catch (e) { reply(`❌ bible: ${e.message}`); }
+}
+break;
+
+case 'say': {
+    if (!text) return reply(`❌ Example: ${prefix}say hello world`);
+    try {
+        const googleTTS = require('google-tts-api');
+        const url = googleTTS.getAudioUrl(String(text).slice(0, 200), { lang: 'en', slow: false, host: 'https://translate.google.com' });
+        await waSend({ audio: { url }, mimetype: 'audio/mpeg', ptt: false });
+    } catch (e) { reply(`❌ say: ${e.message}`); }
+}
+break;
+
+case 'qrcode': {
+    if (!text) return reply(`❌ Example: ${prefix}qrcode your text`);
+    await waSend({ image: { url: `https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(text)}` }, caption: '🔳 QR Code' });
+}
+break;
+
+case 'shorturl': {
+    const link = String(text || '').match(/https?:\/\/\S+/)?.[0];
+    if (!link) return reply(`❌ Example: ${prefix}shorturl https://example.com/very/long/link`);
+    try {
+        const short = await miniJson(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(link)}`, { responseType: 'text', transformResponse: [(d) => d] });
+        reply(`🔗 ${short}`);
+    } catch (e) { reply(`❌ shorturl: ${e.message}`); }
+}
+break;
+
+case 'tourl': {
+    const msg = quotedMsg();
+    if (!msg) return reply('❌ Reply to a media or a document with .tourl');
+    try {
+        const { downloadMediaMessage } = require('./lib/baileys').loadBaileysSync();
+        const buffer = await downloadMediaMessage({ key: m.key, message: msg }, 'buffer', {});
+        const FormData = require('form-data');
+        const form = new FormData();
+        form.append('reqtype', 'fileupload');
+        form.append('fileToUpload', buffer, { filename: 'file' });
+        const { data } = await miniHttp.post('https://catbox.moe/user/api.php', form, { headers: form.getHeaders(), timeout: 90000 });
+        reply(`🔗 ${String(data).trim()}`);
+    } catch (e) { reply(`❌ tourl: ${e.message}`); }
+}
+break;
+
+case 'tomp3': {
+    const msg = quotedMsg();
+    if (!msg?.videoMessage) return reply('❌ Reply to a video with .tomp3');
+    try {
+        const { downloadMediaMessage } = require('./lib/baileys').loadBaileysSync();
+        const buffer = await downloadMediaMessage({ key: m.key, message: msg }, 'buffer', {});
+        await waSend({ audio: buffer, mimetype: 'audio/mp4', ptt: false });
+    } catch (e) { reply(`❌ tomp3: ${e.message}`); }
+}
+break;
+
+case 'toimg': {
+    const msg = quotedMsg();
+    if (!msg?.stickerMessage) return reply('❌ Reply to a sticker with .toimg');
+    try {
+        const { downloadMediaMessage } = require('./lib/baileys').loadBaileysSync();
+        const buffer = await downloadMediaMessage({ key: m.key, message: msg }, 'buffer', {});
+        await waSend({ image: buffer, caption: '🖼 Sticker → image' });
+    } catch (e) { reply(`❌ toimg: ${e.message}`); }
+}
+break;
+
+case 'vv':
+case 'vv2': {
+    const msg = quotedMsg();
+    if (!msg) return reply('❌ Reply to a view-once message with .vv');
+    try {
+        const { downloadMediaMessage } = require('./lib/baileys').loadBaileysSync();
+        const inner = msg.viewOnceMessage?.message || msg.viewOnceMessageV2?.message || msg;
+        const buffer = await downloadMediaMessage({ key: m.key, message: inner }, 'buffer', {});
+        if (inner.imageMessage) await waSend({ image: buffer, caption: '👁 View once' });
+        else if (inner.videoMessage) await waSend({ video: buffer, caption: '👁 View once' });
+        else reply('❌ Not a view-once image or video.');
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  EPHOTO MENU — 15 effets, générés sur en.ephoto360.com
+// ═══════════════════════════════════════════════════════════════
+case 'advancedglow':
+case 'blackpinklogo':
+case 'cartoonstyle':
+case 'flag3dtext':
+case 'flagtext':
+case 'glitchtext':
+case 'gradienttext':
+case 'logomaker':
+case 'neonglitch':
+case 'pixelglitch':
+case 'textmaker':
+case 'typographytext':
+case 'wallpapers':
+case 'watercolortext':
+case 'writetext': {
+    if (!text) return reply(`❌ Example: ${prefix}${command} YOUR TEXT`);
+    try {
+        await reply('🎨 Generating image…');
+        await waSend({ image: { url: await ephotoGenerate(command, text) }, caption: miniCaption(command) });
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  STICKER MENU
+// ═══════════════════════════════════════════════════════════════
+case 'stiker': {
+    const msg = quotedMsg();
+    if (!msg) return reply('❌ Reply to an image or a short video with .stiker');
+    try {
+        const { downloadMediaMessage } = require('./lib/baileys').loadBaileysSync();
+        const buffer = await downloadMediaMessage({ key: m.key, message: msg }, 'buffer', {});
+        const { Sticker, StickerTypes } = require('wa-sticker-formatter');
+        const sticker = new Sticker(buffer, {
+            pack: global.packname || 'DENTSU MINI BOT',
+            author: global.author || 'NatsuTech',
+            type: StickerTypes.FULL,
+            quality: 70,
+        });
+        await waSend({ sticker: await sticker.toBuffer() });
+    } catch (e) { reply(`❌ stiker: ${e.message}`); }
+}
+break;
+
+case 'photo': {
+    const msg = quotedMsg();
+    if (!msg?.stickerMessage) return reply('❌ Reply to a sticker with .photo');
+    try {
+        const { downloadMediaMessage } = require('./lib/baileys').loadBaileysSync();
+        const buffer = await downloadMediaMessage({ key: m.key, message: msg }, 'buffer', {});
+        const sharp = require('sharp');
+        const png = await sharp(buffer).png().toBuffer();
+        await waSend({ image: png, caption: '🖼 Sticker → photo' });
+    } catch (e) { reply(`❌ photo: ${e.message}`); }
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  AI MENU
+// ═══════════════════════════════════════════════════════════════
+case 'ai':
+case 'ask':
+case 'gpt':
+case 'natsu': {
+    if (!text) return reply(`❌ Example: ${prefix}${command} hello`);
+    try {
+        const { data } = await miniHttp.post('https://text.pollinations.ai/openai', {
+            model: 'openai',
+            messages: [{ role: 'user', content: String(text) }],
+        }, { headers: { 'Content-Type': 'application/json' }, timeout: 60000 });
+        const answer = data?.choices?.[0]?.message?.content;
+        if (!answer) throw new Error('empty answer');
+        reply(`╭─❍ AI Assistant\n│\n│ Q: ${text}\n│\n│ A:\n│ ${String(answer).trim()}\n│\n╰─✅`);
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  PLAYER MENU
+// ═══════════════════════════════════════════════════════════════
+case 'coin': {
+    reply(`🪙 *${Math.random() < 0.5 ? 'Heads' : 'Tails'}*`);
+}
+break;
+
+case 'dice': {
+    reply(`🎲 *${1 + Math.floor(Math.random() * 6)}*`);
+}
+break;
+
+case 'rps': {
+    const choices = ['rock', 'paper', 'scissors'];
+    const mine = miniPick(choices);
+    const yours = String(args[0] || '').toLowerCase();
+    if (!choices.includes(yours)) return reply(`✊ Usage: ${prefix}rps rock|paper|scissors`);
+    const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+    const verdict = mine === yours ? '🤝 Draw!' : beats[yours] === mine ? '🏆 You win!' : '🤖 I win!';
+    reply(`✊ *Rock Paper Scissors*\n\nYou: ${yours}\nMe: ${mine}\n\n${verdict}`);
+}
+break;
+
+case 'guess': {
+    const key = from;
+    const running = miniGame(key);
+    if (running && !/^\d+$/.test(String(args[0] || ''))) {
+        return reply('🎯 A game is running. Send a number between 1 and 100.');
+    }
+    if (!running) {
+        const number = 1 + Math.floor(Math.random() * 100);
+        miniGame(key, { number, tries: 0 });
+        return reply('🎯 *Guess the number*\nI picked one between 1 and 100.\nSend your guess with .guess <n>');
+    }
+    const guess = Number(args[0]);
+    running.tries += 1;
+    if (guess === running.number) {
+        miniGame(key, null);
+        return reply(`🎉 *Found!* It was ${running.number}.\nYou needed ${running.tries} try(ies).`);
+    }
+    miniGame(key, running);
+    reply(guess < running.number ? '⬆️ Higher.' : '⬇️ Lower.');
+}
+break;
+
+case 'hangman': {
+    const words = ['baileys', 'whatsapp', 'nodejs', 'railway', 'dentsu', 'javascript', 'sticker', 'menu'];
+    const word = String(args[0] || '').toLowerCase();
+    let state = miniGame(from);
+    if (!state || word === 'reset') {
+        state = { answer: miniPick(words), tried: [], attempts: 6 };
+        miniGame(from, state);
+    }
+    const tries = String(args[1] || args[0] || '').toLowerCase();
+    if (/^[a-z]$/.test(tries) && !state.tried.includes(tries)) {
+        state.tried.push(tries);
+        if (!state.answer.includes(tries)) state.attempts -= 1;
+        miniGame(from, state);
+    }
+    const shown = [...state.answer].map((c) => (state.tried.includes(c) ? c : '_')).join(' ');
+    if (!shown.includes('_')) { miniGame(from, null); return reply(`🏆 *Won!* Word: ${state.answer}`); }
+    if (state.attempts <= 0) { miniGame(from, null); return reply(`💀 *Lost.* Word was: ${state.answer}`); }
+    reply(`🪢 *Hangman*\n\n${shown}\n\n❌ Misses left: ${state.attempts}\n🔤 Tried: ${state.tried.join(' ') || '—'}\n\nPlay: ${prefix}hangman <letter>`);
+}
+break;
+
+case 'tictactoe': {
+    let state = miniGame(from);
+    if (!state) { state = { board: Array(9).fill(' '), turn: 'X' }; miniGame(from, state); }
+    const cell = Number(args[0]);
+    if (!(cell >= 1 && cell <= 9) || state.board[cell - 1] !== ' ') {
+        return reply(`❌ ${prefix}tictactoe 1-9`);
+    }
+    state.board[cell - 1] = 'X';
+    const empty = state.board.map((v, i) => (v === ' ' ? i : -1)).filter((i) => i >= 0);
+    if (empty.length) state.board[miniPick(empty)] = 'O';
+    miniGame(from, state);
+    const line = (i) => `${state.board[i]}${state.board[i + 1]}${state.board[i + 2]}`;
+    const rows = [line(0), line(3), line(6)].join('\n');
+    const wins = (p) => [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+        .some(([a, b, c]) => state.board[a] === p && state.board[b] === p && state.board[c] === p);
+    if (wins('X')) { miniGame(from, null); return reply(`🏆 *You win!*\n\n${rows}`); }
+    if (wins('O')) { miniGame(from, null); return reply(`🤖 *I win!*\n\n${rows}`); }
+    if (!state.board.includes(' ')) { miniGame(from, null); return reply(`🤝 *Draw.*\n\n${rows}`); }
+    reply(`🎮 *Tic Tac Toe*\n\n${rows}\n\nYour turn: ${prefix}tictactoe 1-9`);
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  ADVER MENU
+// ═══════════════════════════════════════════════════════════════
+case 'joke': {
+    try {
+        const data = await miniJson('https://official-joke-api.appspot.com/random_joke');
+        reply(`😂 *Joke*\n\n${data.setup}\n\n${data.punchline}`);
+    } catch (e) { reply(`❌ joke: ${e.message}`); }
+}
+break;
+
+case 'truth':
+case 'dare': {
+    try {
+        const data = await miniJson(`https://api.truthordarebot.xyz/v1/${command}`);
+        reply(`❓ *${command.toUpperCase()}*\n\n${data.question}`);
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'advice': {
+    try {
+        const data = await miniJson('https://api.adviceslip.com/advice');
+        reply(`💡 *Advice*\n\n${data.slip?.advice || 'No advice right now.'}`);
+    } catch (e) { reply(`❌ advice: ${e.message}`); }
+}
+break;
+
+case 'funfact':
+case 'sciencefact': {
+    try {
+        const data = await miniJson('https://uselessfacts.jsph.pl/api/v2/facts/random?language=en');
+        reply(`🌟 *Fact*\n\n${data.text}`);
+    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+}
+break;
+
+case 'meme': {
+    try {
+        const data = await miniJson('https://meme-api.com/gimme');
+        await waSend({ image: { url: data.url }, caption: `🤣 ${data.title}` });
+    } catch (e) { reply(`❌ meme: ${e.message}`); }
+}
+break;
+
+case 'dog': {
+    try {
+        const data = await miniJson('https://dog.ceo/api/breeds/image/random');
+        await waSend({ image: { url: data.message }, caption: '🐶 Dog' });
+    } catch (e) { reply(`❌ dog: ${e.message}`); }
+}
+break;
+
+case 'cat': {
+    try {
+        const data = await miniJson('https://api.thecatapi.com/v1/images/search');
+        await waSend({ image: { url: data?.[0]?.url }, caption: '🐱 Cat' });
+    } catch (e) { reply(`❌ cat: ${e.message}`); }
+}
+break;
+
+case 'trivia': {
+    try {
+        const data = await miniJson('https://opentdb.com/api.php?amount=1&type=multiple');
+        const q = data.results?.[0];
+        if (!q) throw new Error('no question');
+        const answers = [...q.incorrect_answers, q.correct_answer]
+            .map((a) => a.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&'))
+            .sort();
+        reply(`❔ *Trivia* — ${q.category}\n\n${q.question.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&')}\n\n${answers.map((a, i) => `${i + 1}. ${a}`).join('\n')}\n\n✅ Answer: ${q.correct_answer}`);
+    } catch (e) { reply(`❌ trivia: ${e.message}`); }
+}
+break;
+
+case 'blague': {
+    const jokes = [
+        "Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon ils tombent dans le bateau.",
+        "Que dit un informaticien quand il a faim ? « Ctrl + Alt + Déjeuner. »",
+        "Pourquoi le livre de maths est-il triste ? Parce qu'il a trop de problèmes.",
+        "Qu'est-ce qu'un canard qui fait du vélo ? Un canard à roulettes.",
+        "Pourquoi les fantômes sont-ils mauvais menteurs ? Parce qu'on voit à travers eux.",
+    ];
+    reply(`😂 *Blague*\n\n${miniPick(jokes)}`);
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  TOOL MENU
+// ═══════════════════════════════════════════════════════════════
+case 'auto-react': {
+    if (!needAdmin()) return;
+    toggleSetting('auto-react', 'Auto react');
+}
+break;
+
+case 'lang': {
+    const value = String(args[0] || '').toLowerCase();
+    if (!['en', 'fr'].includes(value)) {
+        return reply(`🌍 Language: *${getSetting('bot', 'lang', 'en')}*\nUsage: ${prefix}lang en|fr`);
+    }
+    setSetting('bot', 'lang', value);
+    reply(value === 'fr' ? '🇫🇷 Langue réglée sur le français.' : '🇬🇧 Language set to English.');
+}
+break;
+
+case 'genpass': {
+    const length = Math.max(8, Math.min(64, parseInt(text, 10) || 16));
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+    let password = '';
+    for (let i = 0; i < length; i++) password += chars[Math.floor(Math.random() * chars.length)];
+    reply(`🔐 ${password}`);
+}
+break;
+
+case 'calculate': {
+    if (!text) return reply(`❌ Example: ${prefix}calculate 2+2*3`);
+    try {
+        const math = require('mathjs');
+        reply(`🧮 ${text} = *${math.evaluate(String(text))}*`);
+    } catch (e) { reply(`❌ calculate: ${e.message}`); }
+}
+break;
+
+case 'fancy': {
+    if (!text) return reply(`❌ Example: ${prefix}fancy hello`);
+    const map = { a: '𝓪', b: '𝓫', c: '𝓬', d: '𝓭', e: '𝓮', f: '𝓯', g: '𝓰', h: '𝓱', i: '𝓲', j: '𝓳', k: '𝓴', l: '𝓵', m: '𝓶', n: '𝓷', o: '𝓸', p: '𝓹', q: '𝓺', r: '𝓻', s: '𝓼', t: '𝓽', u: '𝓾', v: '𝓿', w: '𝔀', x: '𝔁', y: '𝔂', z: '𝔃' };
+    reply(String(text).toLowerCase().split('').map((c) => map[c] || c).join(''));
+}
+break;
+
+case 'myip': {
+    try {
+        const data = await miniJson('https://api.ipify.org?format=json');
+        reply(`🌐 *Your IP:* ${data.ip}`);
+    } catch (e) { reply(`❌ myip: ${e.message}`); }
+}
+break;
+
+case 'iplookup': {
+    const ip = String(text || '').trim();
+    try {
+        const data = await miniJson(`https://ipapi.co/${ip ? encodeURIComponent(ip) : ''}json/`);
+        if (data.error) throw new Error(data.reason || 'lookup refused');
+        reply([
+            `🌍 *IP:* ${data.ip}`,
+            `📍 ${data.city || '?'}, ${data.region || '?'}, ${data.country_name || '?'}`,
+            `📡 ${data.org || '?'}`,
+            `🕒 ${data.timezone || '?'}`,
+        ].join('\n'));
+    } catch (e) { reply(`❌ iplookup: ${e.message}`); }
+}
+break;
+
+case 'currency': {
+    const [from = 'USD', to = 'EUR', amount = '1'] = String(text || '').toUpperCase().split(/\s+/);
+    try {
+        const data = await miniJson(`https://open.er-api.com/v6/latest/${encodeURIComponent(from)}`);
+        const rate = data?.rates?.[to];
+        if (!rate) throw new Error(`unknown currency ${to}`);
+        reply(`💱 ${amount} ${from} = *${(Number(amount || 1) * rate).toFixed(2)} ${to}*`);
+    } catch (e) { reply(`❌ currency: ${e.message}\nUsage: ${prefix}currency USD EUR 10`); }
+}
+break;
+
+case 'time': {
+    const date = new Date();
+    reply(`🕒 *${date.toLocaleString('en-GB', { timeZone: 'Africa/Brazzaville' })}* (Brazzaville)\n🌍 UTC: ${date.toISOString().slice(0, 19).replace('T', ' ')}`);
+}
+break;
+
+case 'weather': {
+    const city = String(text || 'Brazzaville');
+    try {
+        const data = await miniJson(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);
+        const now = data.current_condition?.[0];
+        if (!now) throw new Error('city not found');
+        reply([
+            `🌦 *Weather — ${city}*`,
+            `🌡 ${now.temp_C}°C (feels ${now.FeelsLikeC}°C)`,
+            `☁️ ${now.weatherDesc?.[0]?.value || ''}`,
+            `💧 Humidity ${now.humidity}% · 💨 ${now.windspeedKmph} km/h`,
+        ].join('\n'));
+    } catch (e) { reply(`❌ weather: ${e.message}`); }
+}
+break;
+
+case 'wiki': {
+    if (!text) return reply(`❌ Example: ${prefix}wiki Albert Einstein`);
+    try {
+        const data = await miniJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(text.replace(/\s+/g, '_'))}`);
+        if (!data.extract) throw new Error('no article found');
+        reply(`📚 *${data.title}*\n\n${data.extract.slice(0, 900)}${data.content_urls?.desktop?.page ? `\n\n🔗 ${data.content_urls.desktop.page}` : ''}`);
+    } catch (e) { reply(`❌ wiki: ${e.message}`); }
+}
+break;
+
+case 'dictionary': {
+    if (!text) return reply(`❌ Example: ${prefix}dictionary hello`);
+    try {
+        const data = await miniJson(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(text.split(' ')[0])}`);
+        const entry = data?.[0];
+        const meaning = entry?.meanings?.[0];
+        if (!meaning) throw new Error('word not found');
+        reply(`📖 *${entry.word}* (${meaning.partOfSpeech})\n\n${meaning.definitions.slice(0, 3).map((d, i) => `${i + 1}. ${d.definition}`).join('\n')}`);
+    } catch (e) { reply(`❌ dictionary: ${e.message}`); }
+}
+break;
+
+case 'lyrics': {
+    if (!text) return reply(`❌ Example: ${prefix}lyrics artist - title`);
+    try {
+        const [artist, title] = String(text).includes('-')
+            ? String(text).split('-').map((v) => v.trim())
+            : ['', String(text)];
+        const data = await miniJson(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`);
+        if (!data.lyrics) throw new Error('lyrics not found');
+        reply(`🎤 *${text}*\n\n${data.lyrics.slice(0, 3000)}`);
+    } catch (e) { reply(`❌ lyrics: ${e.message}`); }
+}
+break;
+
+case 'book': {
+    if (!text) return reply(`❌ Example: ${prefix}book harry potter`);
+    try {
+        const data = await miniJson(`https://openlibrary.org/search.json?q=${encodeURIComponent(text)}&limit=3`);
+        const docs = data.docs || [];
+        if (!docs.length) throw new Error('no book found');
+        reply(`📚 *Results for "${text}"*\n\n` + docs.map((d, i) =>
+            `${i + 1}. ${d.title}${d.author_name ? ` — ${d.author_name[0]}` : ''}${d.first_publish_year ? ` (${d.first_publish_year})` : ''}`).join('\n'));
+    } catch (e) { reply(`❌ book: ${e.message}`); }
+}
+break;
+
+case 'recipe': {
+    if (!text) return reply(`❌ Example: ${prefix}recipe chicken`);
+    try {
+        const data = await miniJson(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(text)}`);
+        const meal = data.meals?.[0];
+        if (!meal) throw new Error('no recipe found');
+        const ingredients = [];
+        for (let i = 1; i <= 20; i++) {
+            const name = meal[`strIngredient${i}`];
+            if (name && name.trim()) ingredients.push(`• ${name} — ${meal[`strMeasure${i}`] || ''}`);
+        }
+        reply(`🍽 *${meal.strMeal}* (${meal.strArea})\n\n${ingredients.slice(0, 12).join('\n')}\n\n📝 ${String(meal.strInstructions || '').slice(0, 700)}`);
+    } catch (e) { reply(`❌ recipe: ${e.message}`); }
+}
+break;
+
+case 'remind': {
+    const minutes = parseInt(args[0], 10);
+    const what = args.slice(1).join(' ');
+    if (!minutes || !what) return reply(`❌ Example: ${prefix}remind 10 drink water`);
+    if (minutes > 1440) return reply('❌ Maximum: 1440 minutes (24 h).');
+    reply(`⏰ Reminder in *${minutes} min*: ${what}`);
+    setTimeout(() => {
+        rich.sendMessage(from, { text: `⏰ *Reminder:* ${what}` }, { quoted: fakeSystem }).catch(() => {});
+    }, minutes * 60000);
+}
+break;
+
+case 'translate': {
+    const raw = String(text || '');
+    if (!raw) return reply(`❌ Example: ${prefix}translate en|fr your text`);
+    const [maybeLang, ...rest] = raw.split(' ');
+    const target = /^[a-z]{2}$/i.test(maybeLang) ? maybeLang.toLowerCase() : 'en';
+    const content = /^[a-z]{2}$/i.test(maybeLang) ? rest.join(' ') : raw;
+    try {
+        const data = await miniJson(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${target}&dt=t&q=${encodeURIComponent(content)}`);
+        const translated = (data?.[0] || []).map((part) => part?.[0] || '').join('');
+        reply(`🌍 *${target.toUpperCase()}*\n\n${translated || content}`);
+    } catch (e) { reply(`❌ translate: ${e.message}`); }
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  LOVE MENU
+// ═══════════════════════════════════════════════════════════════
+case 'compliment': {
+    const lines = [
+        'You make ordinary days feel like a celebration. ✨',
+        'Your energy is the best part of every conversation. 💫',
+        'You are far more capable than you think. 🌟',
+        'Talking to you makes the whole group brighter. ☀️',
+        'You have a genuinely kind heart. 💚',
+        'Your ideas are worth listening to — always. 🎯',
+    ];
+    reply(`💌 *Compliment*\n\n${miniPick(lines)}`);
+}
+break;
+
+// ═══════════════════════════════════════════════════════════════
+//  TOOLS MENU
+// ═══════════════════════════════════════════════════════════════
+case 'help': {
+    reply(`🩸 *HELP*\n\nSend ${prefix}menu to open the menu.\nAll commands: ${prefix}allmenu\nSection: ${prefix}groupmenu, ${prefix}toolmenu…`);
+}
+break;
+
+case 'infobot': {
+    reply([
+        '🤖 *BOT INFO*',
+        `📛 ${global.BOT_NAME || 'DENTSU MINI BOT'}`,
+        `🏷 ${global.version || ''}`,
+        `👨‍💻 ${global.creatorName || "NatsuTech's"}`,
+        `📦 ${require('./lib/menu').MENU_COMMANDS.size} menu commands`,
+        `⏱ Uptime: ${miniRuntime(process.uptime())}`,
+        `🖥 Node ${process.version}`,
+    ].join('\n'));
 }
 break;
 
@@ -768,283 +1842,6 @@ break;
 case 'owner': {
    let vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:My Owner\nTEL;type=CELL;type=VOICE;waid=+242053323191:+242053323191\nEND:VCARD`
    await rich.sendMessage(m.chat, { contacts: { displayName: "Owner", contacts: [{ vcard }] }}, { quoted: fakeSystem })
-}
-break;
-
-// 🔹 Bug — dernières commandes du fichier
-
-// ═══════════════════════════════════════════════════════════
-//  CASE ANDROID
-// ═══════════════════════════════════════════════════════════
-
-case "protocolzero":
-case "forceclose": {
-  if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
-  const target = (args[0] || "").replace(/[^0-9]/g, "") + '@s.whatsapp.net'
-
-  await reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
-╰─────────────────❍
-
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
-
-  let fails = 0
-  let sent = 0
-  let firstError = ""
-  for (let i = 0; i < 10; i++) {
-    const envoi = await VsxBlankNewlaster(rich, target)
-    if (envoi && envoi.ok === false) {
-      fails++
-      if (!firstError) firstError = envoi.error || "unknown error"
-      console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
-      // Refus du garde-fou (taille ou mémoire) : insister ne changerait rien.
-      if (envoi.refused) break
-    } else {
-      sent++
-    }
-    await sleep(1500) // AJOUT DU DELAY
-  }
-  if (sent === 0 && fails > 0) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
-  }
-  await doneress()
-}
-break
-
-case "ghost-hard":
-case "delayghost": {
-  if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
-  const target = (args[0] || "").replace(/[^0-9]/g, "") + '@s.whatsapp.net'
-
-  await reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
-╰─────────────────❍
-
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
-
-  let fails = 0
-  let sent = 0
-  let firstError = ""
-  for (let i = 0; i < 10; i++) {
-    const envoi = await VsxBlankNewlaster(rich, target)
-    if (envoi && envoi.ok === false) {
-      fails++
-      if (!firstError) firstError = envoi.error || "unknown error"
-      console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
-      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
-      // ne changerait rien et ferait attendre l'utilisateur pour rien.
-      if (envoi.refused) break
-    } else {
-      sent++
-    }
-    await sleep(1500)
-  }
-  if (sent === 0 && fails > 0) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
-  }
-  await doneress()
-}
-break
-
-case "killandro":
-case "invisible": {
-  if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
-  const target = (args[0] || "").replace(/[^0-9]/g, "") + '@s.whatsapp.net'
-
-  await reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
-╰─────────────────❍
-
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
-
-  let fails = 0
-  let sent = 0
-  let firstError = ""
-  for (let i = 0; i < 10; i++) {
-    const envoi = await VsxBlankNewlaster(rich, target)
-    if (envoi && envoi.ok === false) {
-      fails++
-      if (!firstError) firstError = envoi.error || "unknown error"
-      console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
-      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
-      // ne changerait rien et ferait attendre l'utilisateur pour rien.
-      if (envoi.refused) break
-    } else {
-      sent++
-    }
-    await sleep(1500)
-  }
-  if (sent === 0 && fails > 0) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
-  }
-  await doneress()
-}
-break
-
-// ═══════════════════════════════════════════════════════════
-//  CASE IPHONE
-// ════════════════════════════════════════════════════════
-
-case "freezer-ui":
-case "ios-killer": {
-  if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
-  const target = (args[0] || "").replace(/[^0-9]/g, "") + '@s.whatsapp.net'
-
-  await reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
-╰─────────────────❍
-
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
-
-  let fails = 0
-  let sent = 0
-  let firstError = ""
-  for (let i = 0; i < 10; i++) {
-    const envoi = await VsxBlankNewlaster(rich, target)
-    if (envoi && envoi.ok === false) {
-      fails++
-      if (!firstError) firstError = envoi.error || "unknown error"
-      console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
-      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
-      // ne changerait rien et ferait attendre l'utilisateur pour rien.
-      if (envoi.refused) break
-    } else {
-      sent++
-    }
-    await sleep(1500)
-  }
-  if (sent === 0 && fails > 0) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
-  }
-  await doneress()
-}
-break
-
-case "nightmare":
-case "ios-crash": {
-  if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
-  const target = (args[0] || "").replace(/[^0-9]/g, "") + '@s.whatsapp.net'
-
-  await reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
-╰─────────────────❍
-
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
-
-  let fails = 0
-  let sent = 0
-  let firstError = ""
-  for (let i = 0; i < 10; i++) {
-    const envoi = await VsxBlankNewlaster(rich, target)
-    if (envoi && envoi.ok === false) {
-      fails++
-      if (!firstError) firstError = envoi.error || "unknown error"
-      console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
-      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
-      // ne changerait rien et ferait attendre l'utilisateur pour rien.
-      if (envoi.refused) break
-    } else {
-      sent++
-    }
-    await sleep(1500)
-  }
-  if (sent === 0 && fails > 0) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
-  }
-  await doneress()
-}
-break
-
-case "ghostuis":
-case "appleios": {
-  if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
-  const target = (args[0] || "").replace(/[^0-9]/g, "") + '@s.whatsapp.net'
-
-  await reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
-╰─────────────────❍
-
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
-
-  let fails = 0
-  let sent = 0
-  let firstError = ""
-  for (let i = 0; i < 10; i++) {
-    const envoi = await VsxBlankNewlaster(rich, target)
-    if (envoi && envoi.ok === false) {
-      fails++
-      if (!firstError) firstError = envoi.error || "unknown error"
-      console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
-      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
-      // ne changerait rien et ferait attendre l'utilisateur pour rien.
-      if (envoi.refused) break
-    } else {
-      sent++
-    }
-    await sleep(1500)
-  }
-  if (sent === 0 && fails > 0) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
-  }
-  await doneress()
-}
-break
-
-case "null-uis":
-case "machin":
-case "blank-ish": {
-  if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
-  const target = (args[0] || "").replace(/[^0-9]/g, "") + '@s.whatsapp.net'
-
-  await reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
-╰─────────────────❍
-
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
-
-  let fails = 0
-  let sent = 0
-  let firstError = ""
-  for (let i = 0; i < 10; i++) {
-    const envoi = await VsxBlankNewlaster(rich, target)
-    if (envoi && envoi.ok === false) {
-      fails++
-      if (!firstError) firstError = envoi.error || "unknown error"
-      console.log(`bug ${command}: payload ${i + 1}/10 refusé -`, envoi.error)
-      // Refus du garde-fou (taille ou mémoire) : insister 9 fois de plus
-      // ne changerait rien et ferait attendre l'utilisateur pour rien.
-      if (envoi.refused) break
-    } else {
-      sent++
-    }
-    await sleep(1500)
-  }
-  if (sent === 0 && fails > 0) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : ${fails > 1 ? "all attempts were refused" : "the payload was refused"}.\nDetail : ${firstError}`)
-  }
-  await doneress()
-}
-break
-
-case "maxhin":
-{
-  if (!text) return reply(`* Wrong Format ❌*\nExample : ${command} 242xxx`)
-  const target = (args[0] || "").replace(/[^0-9]/g, "") + '@s.whatsapp.net'
-
-  await reply(`╭─────────────────❍
-│  _P҇r҇o҇c҇e҇s҇s҇ B҇u҇g҇ A҇c҇t҇i҇v҇e҇d҇🩸..._
-╰─────────────────❍
-
-  ⃟𝗗𝗲𝗻𝘁𝘀𝘂𝗖𝗿𝗮𝘀𝗵𝗲𝗿⃝♞ 🍷`)
-
-  // On l'appelle juste une ou deux fois max
-  const envoi = await DelayOneMessage(target, rich)
-  
-  if (envoi && envoi.ok === false) {
-    await reply(`⚠️ Send to ${target} failed.\nReason : ${envoi.error}`)
-  }
-
-  await doneress()
 }
 break;
 

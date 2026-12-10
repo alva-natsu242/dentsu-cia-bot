@@ -380,7 +380,7 @@ async function startpairing(nexusDevNumber) {
                     writePairingResult({ code, state: 'code' });
                     console.log(chalk.bold.green(`
 ╔═══════════════════════════════════════════════════════════════╗
-║               ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ - V17.0                ║
+║               ̉⃝⃪D҇e҇n҇t҇s҇u҇ M҇i҇n҇i҇ B҇o҇t҇̉⃝⃪ - V17.0                ║
 ╠═══════════════════════════════════════════════════════════════╣
 ║                    👉   ${chalk.yellow.bold(code)}   👈                       ║
 ╚═══════════════════════════════════════════════════════════════╝
@@ -738,7 +738,7 @@ async function startpairing(nexusDevNumber) {
         } else if (connection === "open") {
             console.log(chalk.bold.green(`
 ╔═══════════════════════════════════════════════════════════════╗
-║   ✅ ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ V17.0 CONNECTÉ AVEC SUCCÈS !    ║
+║   ✅ ̉⃝⃪D҇e҇n҇t҇s҇u҇ M҇i҇n҇i҇ B҇o҇t҇̉⃝⃪ V17.0 CONNECTÉ AVEC SUCCÈS !    ║
 ║               Le bot WhatsApp est maintenant actif.           ║
 ╚═══════════════════════════════════════════════════════════════╝
 `));

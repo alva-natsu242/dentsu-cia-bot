@@ -199,7 +199,7 @@ const fakeSystem = {
         participant: "0@s.whatsapp.net"
     },
     message: {
-        conversation: "🛒 99999999 articles                       ⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞"
+        conversation: "🛒 99999999 articles                       ̉⃝⃪D҇e҇n҇t҇s҇u҇ M҇i҇n҇i҇ B҇o҇t҇̉⃝⃪"
     }
 };
 
@@ -210,6 +210,44 @@ const reply = async (text) => rich.sendMessage(m.chat, {
 
 // Helpers partagés par les commandes du menu (aucun fichier annexe).
 const waSend = (content, options = {}) => rich.sendMessage(from, content, { quoted: fakeSystem, ...options });
+
+// Un corps de message interactif WhatsApp est limité à 1024 caractères : un
+// menu trop long (ALL MENU) part en plusieurs messages, coupés entre sections.
+const MENU_PART_LIMIT = 900;
+async function sendMenuParts({ rich, from, quoted, text, buttons, image, video, fallback }) {
+    const blocks = String(text || '').split('\n\n');
+    const parts = [];
+    let current = '';
+    for (const block of blocks) {
+        const next = current ? `${current}\n\n${block}` : block;
+        if (current && next.length > MENU_PART_LIMIT) {
+            parts.push(current);
+            current = block;
+        } else {
+            current = next;
+        }
+    }
+    if (current) parts.push(current);
+
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (i === 0) {
+            // La vidéo du menu part en en-tête, comme l'image avant elle.
+            const media = video ? { video } : { image };
+            const kind = video ? 'video' : 'image';
+            try {
+                await rich.sendMessage(from, {
+                    interactiveMessage: { title: part, footer: '', ...media, buttons },
+                }, { quoted });
+            } catch (e) {
+                console.log(`menu: interactif refusé, repli ${kind} + légende -`, e?.message || e);
+                await rich.sendMessage(from, { ...media, caption: fallback(part) }, { quoted });
+            }
+        } else {
+            await rich.sendMessage(from, { text: part }, { quoted });
+        }
+    }
+}
 const needAdmin = () => {
   if (!m.isGroup) { reply('❌ This command only works in groups.'); return false; }
   if (!isAdmins && !isOwner && !isBotNumber) { reply('🩸 You must be a *group admin* to use this command.'); return false; }
@@ -537,7 +575,7 @@ async function doneress () {
 ⚡ 𝗢𝗻𝗲 𝘀𝗵𝗼𝘁, 𝗰𝗹𝗲𝗮𝗻 𝗲𝘅𝗶𝘁 — 𝗻𝗼 𝗿𝗲𝘁𝘂𝗿𝗻 𝘀𝗶𝗴𝗻𝗮𝗹.
 🫂 𝗕𝗮𝗻 𝗿𝗶𝘀𝗸 : 𝘄𝗮𝗶𝘁 𝟱 𝗺𝗶𝗻 𝗮𝗻𝗱 𝗹𝗲𝘁 𝘁𝗵𝗲 𝗯𝗼𝘁 𝗯𝗿𝗲𝗮𝘁𝗵𝗲.
 
-⃟D҇e҇n҇t҇s҇u҇-҇B҇u҇g҇🩸҇⃝♞ — V17.0
+̉⃝⃪D҇e҇n҇t҇s҇u҇ M҇i҇n҇i҇ B҇o҇t҇̉⃝⃪ — V17.0
 `
 
   // Message interactif : photo en en-tête + bouton SUPPORT vers la chaîne.
@@ -594,17 +632,17 @@ switch(command) {
 case 'menu': {
     const menuLib = require('./lib/menu');
     const { buildIntroButtons, buildIntroFallback } = require('./lib/menuButtons');
-    await rich.sendMessage(m.chat, { react: { text: '🩸', key: m.key } }).catch(() => {});
-    const intro = menuLib.buildIntro();
-    const image = (await menuLib.loadMenuImage()) || { url: menuLib.MENU_IMAGE_URL };
-    const { buttons } = buildIntroButtons({ introBody: intro }).interactiveMessage.nativeFlowMessage;
+    await rich.sendMessage(m.chat, { react: { text: menuLib.reactForCommand('menu'), key: m.key } }).catch(() => {});
+    const intro = menuLib.buildIntro({ pushName: m.pushName });
+    const video = menuLib.loadMenuVideo() || { url: menuLib.MENU_VIDEO_URL };
+    const { buttons } = buildIntroButtons({ introBody: intro, headerVideo: video }).interactiveMessage.nativeFlowMessage;
     try {
         await rich.sendMessage(from, {
-            interactiveMessage: { title: intro, footer: '', image, buttons },
+            interactiveMessage: { title: intro, footer: '', video, buttons },
         }, { quoted: fakeSystem });
     } catch (e) {
-        console.log('menu: liste refusée, repli image + légende -', e?.message || e);
-        await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
+        console.log('menu: liste refusée, repli vidéo + légende -', e?.message || e);
+        await rich.sendMessage(from, { video, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
     }
 }
 break;
@@ -627,6 +665,9 @@ case 'thanks': {
     const menuLib = require('./lib/menu');
     const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
 
+    // Le bot réagit avec l'emoji de la catégorie du menu (👤 owner, 👥 groupe…).
+    await rich.sendMessage(m.chat, { react: { text: menuLib.reactForCommand(command), key: m.key } }).catch(() => {});
+
     let menuText = '';
     let mode = 'section';
     if (command === 'thanks') {
@@ -643,23 +684,25 @@ case 'thanks': {
     }
     if (!menuText) { reply(`❌ Unknown menu: ${command}`); break; }
 
-    const image = (await menuLib.loadMenuImage()) || { url: menuLib.MENU_IMAGE_URL };
-    const ownerUrl = `https://wa.me/${menuLib.OWNER_NUMBER}`;
+    const video = menuLib.loadMenuVideo() || { url: menuLib.MENU_VIDEO_URL };
     const { buttons } = buildMenuButtons({
         menuBody: menuText,
+        headerVideo: video,
         mode,
         thanks: menuLib.THANKS,
-        ownerUrl,
+        ownerUrl: `https://wa.me/${menuLib.OWNER_NUMBER}`,
+        websiteUrl: menuLib.WEBSITE_URL,
     }).interactiveMessage.nativeFlowMessage;
 
-    try {
-        await rich.sendMessage(from, {
-            interactiveMessage: { title: menuText, footer: '', image, buttons },
-        }, { quoted: fakeSystem });
-    } catch (e) {
-        console.log(`menu: ${command} refusé, repli image + légende -`, e?.message || e);
-        await rich.sendMessage(from, { image, caption: buildMenuFallback(menuText) }, { quoted: fakeSystem });
-    }
+    await sendMenuParts({
+        rich,
+        from,
+        quoted: fakeSystem,
+        text: menuText,
+        buttons,
+        video,
+        fallback: buildMenuFallback,
+    });
 }
 break;
 
@@ -674,15 +717,10 @@ case 'thanks_card': {
     const id = command === 'thanks_card' ? '.thanks' : `.${command}`;
     const text = menuLib.buildCredit(id, { pushName: m.pushName });
     if (!text) { reply('❌ Unknown credit.'); break; }
-    const image = (await menuLib.loadMenuImage()) || { url: menuLib.MENU_IMAGE_URL };
-    const { buttons } = buildMenuButtons({ menuBody: text, mode: 'thanks' }).interactiveMessage.nativeFlowMessage;
-    try {
-        await rich.sendMessage(from, {
-            interactiveMessage: { title: text, footer: '', image, buttons },
-        }, { quoted: fakeSystem });
-    } catch (e) {
-        await rich.sendMessage(from, { image, caption: buildMenuFallback(text) }, { quoted: fakeSystem });
-    }
+    await rich.sendMessage(m.chat, { react: { text: '💐', key: m.key } }).catch(() => {});
+    const video = menuLib.loadMenuVideo() || { url: menuLib.MENU_VIDEO_URL };
+    const { buttons } = buildMenuButtons({ menuBody: text, headerVideo: video, mode: 'thanks' }).interactiveMessage.nativeFlowMessage;
+    await sendMenuParts({ rich, from, quoted: fakeSystem, text, buttons, video, fallback: buildMenuFallback });
 }
 break;
 
@@ -690,13 +728,14 @@ break;
 //  OWNERS MENU
 // ═══════════════════════════════════════════════════════════════
 case 'alive': {
+    const menuLib = require('./lib/menu');
     await waSend({
         image: { url: global.thumbnail || global.gambar || '' },
-        caption: `╭━〔 ⫷ *${global.BOT_NAME || 'DENTSU MINI BOT'} ${global.version || ''}* ⫸ 〕━┈⊷
-┃ ✅ Status : *Online*
-┃ ⏱️ Uptime : ${miniRuntime(process.uptime())}
-┃ 👨‍💻 Dev    : ${global.creatorName || "NatsuTech's"}
-╰━━━━━━━━━━━━━━━┈⊷`,
+        caption: [
+            menuLib.buildHeader({ pushName: m.pushName }),
+            '',
+            `✅ *Online* — ⏱️ ${miniRuntime(process.uptime())}`,
+        ].join('\n'),
     });
 }
 break;
@@ -894,7 +933,7 @@ break;
 case 'creategroup': {
     if (!guardOwner()) return;
     try {
-        const group = await rich.groupCreate(text || 'DENTSU MINI BOT', []);
+        const group = await rich.groupCreate(text || '̉⃝⃪D҇e҇n҇t҇s҇u҇ M҇i҇n҇i҇ B҇o҇t҇̉⃝⃪', []);
         reply(`✅ Group created.\n🆔 ${group.id}`);
     } catch (e) { reply(`❌ creategroup: ${e.message}`); }
 }
@@ -1209,7 +1248,7 @@ case 'stiker': {
         const buffer = await downloadMediaMessage({ key: m.key, message: msg }, 'buffer', {});
         const { Sticker, StickerTypes } = require('wa-sticker-formatter');
         const sticker = new Sticker(buffer, {
-            pack: global.packname || 'DENTSU MINI BOT',
+            pack: global.packname || '̉⃝⃪D҇e҇n҇t҇s҇u҇ M҇i҇n҇i҇ B҇o҇t҇̉⃝⃪',
             author: global.author || 'NatsuTech',
             type: StickerTypes.FULL,
             quality: 70,
@@ -1641,14 +1680,14 @@ case 'help': {
 break;
 
 case 'infobot': {
+    const menuLib = require('./lib/menu');
     reply([
-        '🤖 *BOT INFO*',
-        `📛 ${global.BOT_NAME || 'DENTSU MINI BOT'}`,
-        `🏷 ${global.version || ''}`,
-        `👨‍💻 ${global.creatorName || "NatsuTech's"}`,
-        `📦 ${require('./lib/menu').MENU_COMMANDS.size} menu commands`,
+        menuLib.buildHeader({ pushName: m.pushName }),
+        '',
+        `📦 *${menuLib.MENU_COMMANDS.size} menu commands*`,
         `⏱ Uptime: ${miniRuntime(process.uptime())}`,
         `🖥 Node ${process.version}`,
+        `🌐 ${menuLib.WEBSITE_URL}`,
     ].join('\n'));
 }
 break;

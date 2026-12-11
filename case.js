@@ -824,7 +824,8 @@ break;
 case 'alive': {
     const menuLib = require('./lib/menu');
     await waSend({
-        image: { url: global.thumbnail || global.gambar || '' },
+        // Même photo que les menus (fichier local du dépôt, URL en secours).
+        image: menuLib.loadMenuPhoto(),
         caption: [
             menuLib.buildHeader({ pushName: m.pushName }),
             '',

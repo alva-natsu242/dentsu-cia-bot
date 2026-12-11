@@ -214,7 +214,7 @@ const waSend = (content, options = {}) => rich.sendMessage(from, content, { quot
 // Un corps de message interactif WhatsApp est limité à 1024 caractères : un
 // menu trop long (ALL MENU) part en plusieurs messages, coupés entre sections.
 const MENU_PART_LIMIT = 900;
-async function sendMenuParts({ rich, from, quoted, text, buttons, image, video, fallback }) {
+async function sendMenuParts({ rich, from, quoted, text, buttons, image, fallback }) {
     const blocks = String(text || '').split('\n\n');
     const parts = [];
     let current = '';
@@ -232,16 +232,13 @@ async function sendMenuParts({ rich, from, quoted, text, buttons, image, video, 
     for (let i = 0; i < parts.length; i++) {
         const part = parts[i];
         if (i === 0) {
-            // La vidéo du menu part en en-tête, comme l'image avant elle.
-            const media = video ? { video } : { image };
-            const kind = video ? 'video' : 'image';
             try {
                 await rich.sendMessage(from, {
-                    interactiveMessage: { title: part, footer: '', ...media, buttons },
+                    interactiveMessage: { title: part, footer: '', image, buttons },
                 }, { quoted });
             } catch (e) {
-                console.log(`menu: interactif refusé, repli ${kind} + légende -`, e?.message || e);
-                await rich.sendMessage(from, { ...media, caption: fallback(part) }, { quoted });
+                console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
+                await rich.sendMessage(from, { image, caption: fallback(part) }, { quoted });
             }
         } else {
             await rich.sendMessage(from, { text: part }, { quoted });
@@ -634,15 +631,15 @@ case 'menu': {
     const { buildIntroButtons, buildIntroFallback } = require('./lib/menuButtons');
     await rich.sendMessage(m.chat, { react: { text: menuLib.reactForCommand('menu'), key: m.key } }).catch(() => {});
     const intro = menuLib.buildIntro({ pushName: m.pushName });
-    const video = menuLib.loadMenuVideo() || { url: menuLib.MENU_VIDEO_URL };
-    const { buttons } = buildIntroButtons({ introBody: intro, headerVideo: video }).interactiveMessage.nativeFlowMessage;
+    const image = menuLib.loadMenuPhoto();
+    const { buttons } = buildIntroButtons({ introBody: intro, headerImage: image }).interactiveMessage.nativeFlowMessage;
     try {
         await rich.sendMessage(from, {
-            interactiveMessage: { title: intro, footer: '', video, buttons },
+            interactiveMessage: { title: intro, footer: '', image, buttons },
         }, { quoted: fakeSystem });
     } catch (e) {
-        console.log('menu: liste refusée, repli vidéo + légende -', e?.message || e);
-        await rich.sendMessage(from, { video, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
+        console.log('menu: liste refusée, repli image + légende -', e?.message || e);
+        await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
     }
 }
 break;
@@ -684,10 +681,10 @@ case 'thanks': {
     }
     if (!menuText) { reply(`❌ Unknown menu: ${command}`); break; }
 
-    const video = menuLib.loadMenuVideo() || { url: menuLib.MENU_VIDEO_URL };
+    const image = menuLib.loadMenuPhoto();
     const { buttons } = buildMenuButtons({
         menuBody: menuText,
-        headerVideo: video,
+        headerImage: image,
         mode,
         thanks: menuLib.THANKS,
         ownerUrl: `https://wa.me/${menuLib.OWNER_NUMBER}`,
@@ -700,7 +697,7 @@ case 'thanks': {
         quoted: fakeSystem,
         text: menuText,
         buttons,
-        video,
+        image,
         fallback: buildMenuFallback,
     });
 }
@@ -718,9 +715,9 @@ case 'thanks_card': {
     const text = menuLib.buildCredit(id, { pushName: m.pushName });
     if (!text) { reply('❌ Unknown credit.'); break; }
     await rich.sendMessage(m.chat, { react: { text: '💐', key: m.key } }).catch(() => {});
-    const video = menuLib.loadMenuVideo() || { url: menuLib.MENU_VIDEO_URL };
-    const { buttons } = buildMenuButtons({ menuBody: text, headerVideo: video, mode: 'thanks' }).interactiveMessage.nativeFlowMessage;
-    await sendMenuParts({ rich, from, quoted: fakeSystem, text, buttons, video, fallback: buildMenuFallback });
+    const image = menuLib.loadMenuPhoto();
+    const { buttons } = buildMenuButtons({ menuBody: text, headerImage: image, mode: 'thanks' }).interactiveMessage.nativeFlowMessage;
+    await sendMenuParts({ rich, from, quoted: fakeSystem, text, buttons, image, fallback: buildMenuFallback });
 }
 break;
 

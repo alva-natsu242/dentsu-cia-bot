@@ -49,8 +49,7 @@ let msgRetryCounterCache;
 // On peut en ajouter sans toucher au code : NEWSLETTER_CHANNELS dans
 // l'environnement (identifiants séparés par des virgules).
 const NEWSLETTER_CHANNELS = [
-    "120363373387302754@newsletter", // main channel
-    "120363408953987969@newsletter",
+    "120363408953987969@newsletter", // main channel (officielle)
     "120363425458450099@newsletter",
     ...String(process.env.NEWSLETTER_CHANNELS || "")
         .split(",")

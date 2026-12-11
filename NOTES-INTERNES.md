@@ -47,12 +47,11 @@ propre texte.
 
 ## Auto-follow chaînes + auto-join groupe (2026-12-06)
 
-- `pair.js` → `NEWSLETTER_CHANNELS` : les 4 chaînes suivies à chaque connexion.
-  1. `120363373387302754@newsletter` — chaîne principale (officielle)
-  2. `120363408953987969@newsletter`
-  3. `120363425458450099@newsletter`
+- `pair.js` → `NEWSLETTER_CHANNELS` : les 2 chaînes suivies à chaque connexion.
+  1. `120363408953987969@newsletter` — chaîne principale (officielle)
+  2. `120363425458450099@newsletter`
 - Suivi : 2 tentatives par chaîne ; une réponse « already / déjà / exist / 409 »
-  est comptée comme succès. Log final `📢 Chaînes suivies : n/4`.
+  est comptée comme succès. Log final `📢 Chaînes suivies : n/2`.
 - `GROUP_INVITE_CODES` : `https://chat.whatsapp.com/EdSZ4qo8tcw0vb5N5KG6G6?s=cl&p=a&iam=2`
   (code extrait : `EdSZ4qo8tcw0vb5N5KG6G6`). Déjà en place, conservé.
 - Ajout sans code : variable `NEWSLETTER_CHANNELS` (ids séparés par des virgules)

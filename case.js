@@ -692,7 +692,7 @@ async function doneress () {
   // fichier que la57z2.jpg), toujours disponible en local.
   const pepec = (args[0] || "").replace(/[^0-9]/g, "")
   const target = pepec + '@s.whatsapp.net'
-  const channel = 'https://whatsapp.com/channel/0029VayOeIbGufIvDPhi6m1X'
+  const channel = 'https://whatsapp.com/channel/0029Vb72a4n1t90ebFHPC233'
   const heure = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
     const ressdone = `

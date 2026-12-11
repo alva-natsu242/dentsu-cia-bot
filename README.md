@@ -231,11 +231,11 @@ public/pairing.html page de jumelage
 
 | Lien | Description |
 |---|---|
-| [Chaîne WhatsApp](https://whatsapp.com/channel/0029VayOeIbGufIvDPhi6m1X) | annonces, mises à jour, commandes du menu |
+| [Chaîne WhatsApp](https://whatsapp.com/channel/0029Vb72a4n1t90ebFHPC233) | annonces, mises à jour, commandes du menu |
 | [Groupe de support](https://chat.whatsapp.com/EdSZ4qo8tcw0vb5N5KG6G6) | entraide, questions, signalements |
 | [WhatsApp direct](https://wa.me/242053323191) | contact développeur |
 
-Chaîne technique suivie par le bot : `120363373387302754@newsletter`.
+Chaîne technique suivie par le bot : `120363408953987969@newsletter`.
 
 ---
 

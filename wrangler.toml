@@ -2,7 +2,7 @@
 # `pages_build_output_dir` indique à Cloudflare (et à Wrangler) que le site
 # publié est UNIQUEMENT le dossier `pages/` : la racine du dépôt (code du bot,
 # sessions, notes) n'est jamais servie.
-name = "dentsu-mini-bot-pairing"
+name = "dentsu-mini-bot"
 pages_build_output_dir = "pages"
 compatibility_date = "2026-12-06"
 

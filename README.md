@@ -1,10 +1,12 @@
 <div align="center">
 
-# Dentsu CIA Bot
+# Dentsu Mini Bot
 
 **V17.84** · Bot WhatsApp multi-appareils
 
-`Node.js` · `Baileys` · `Pairing code` · `Railway ready`
+`Node.js` · `Baileys` · `Pairing code`
+
+Site public : **<https://dentsu-mini-bot.pages.dev>**
 
 Développé par **NatsuTech's** & **Alva'sDev 🇨🇬**
 
@@ -14,7 +16,7 @@ Développé par **NatsuTech's** & **Alva'sDev 🇨🇬**
 
 ## Présentation
 
-**Dentsu CIA Bot** est un bot WhatsApp complet, écrit en **Node.js** et propulsé
+**Dentsu Mini Bot** est un bot WhatsApp complet, écrit en **Node.js** et propulsé
 par **[Baileys](https://github.com/WhiskeySockets/Baileys)**. Il se connecte en
 **multi-appareils** avec un simple **code de jumelage**, sans scanner de QR code.
 
@@ -37,10 +39,29 @@ plus encore.
 | **Téléchargements** | audio et vidéo depuis les plateformes courantes |
 | **Outils** | photos IA, traductions, informations, utilitaires quotidiens |
 | **Connexion** | jumelage par code, multi-sessions, reconnexion automatique |
-| **Menu** | en-tête fixe + commandes publiées sur la chaîne officielle |
+| **Menu** | photo unique, en-tête fixe, liste des menus, boutons WEBSITE et BACK |
 
-La liste exacte des commandes est publiée sur la chaîne et s'affiche dans le
-menu du bot : elle se met à jour sans redéploiement.
+La liste exacte des commandes s'affiche dans le menu du bot : elle se met à
+jour sans redéploiement.
+
+### Menus et boutons
+
+- Une seule photo pour tous les menus : `media/menu-photo.jpg`.
+- Liste des menus : en-tête « 💡 𝗔𝗟𝗟 𝗢𝗣𝗧𝗜𝗢𝗡 », une ligne par menu, en gras,
+  sans sous-titre.
+- Chaque menu se termine par « 🌐 WEBSITE » puis « ⤵️ BACK » (toujours dernier).
+- OWNER MENU place le lien de la chaîne au milieu : THANK TO, 📢 CHANNEL,
+  👤 OWNER, ⤵️ BACK.
+- Footer discret sur chaque carte : `𝗯𝘆 𝗻𝗮𝘁𝘀𝘂 𝘁𝗲𝗰𝗵/𝗮𝗹𝘃𝗮'𝘀𝗱𝗲𝘃`.
+- Le bouton WEBSITE pointe vers <https://dentsu-mini-bot.pages.dev>.
+
+### Bouton de copie
+
+Les commandes qui renvoient une valeur courte et utile l'envoient avec un
+bouton `cta_copy` : un appui copie la valeur, sans la sélectionner à la main.
+Concerné : `.genpass`, `.calculate`, `.fancy`, `.myip`, `.iplookup`,
+`.shorturl`, `.tourl`, `.currency`, `.dictionary`, `.translate`, `.idch`,
+`.cekidch`, `.grouplink`, `.resetlink` et le code de `.pair`.
 
 ---
 
@@ -119,7 +140,7 @@ toujours propre, sur la version déployée. Pour conserver la session, définis
 | `DATA_DIR` | dossier des sessions (ex. `/var/data`) |
 | `WHATSAPP_NUMBER` | numéro à jumeler automatiquement au démarrage |
 | `PAIR_SECRET` | protège `/api/pair` et `/api/status` |
-| `PURGE_SESSION_ON_BOOT` | `0` conserve la session (image Railway), `1` purge |
+| `PURGE_SESSION_ON_BOOT` | `0` conserve la session (image Docker), `1` purge |
 | `PAYLOAD_MAX_MB` | taille maximale d'un message envoyé (défaut `4`) |
 | `PAYLOAD_HEADROOM` | part de la mémoire du conteneur utilisable (défaut `0.7`) |
 | `CONTAINER_MEMORY_MB` | force la limite mémoire si cgroup n'est pas lisible |
@@ -135,46 +156,31 @@ npm ci --omit=dev
 node server.js
 ```
 
-### Railway (recommandé)
+### Hébergeur Node (Docker)
 
-`railway.json` et le `Dockerfile` sont prêts : Railway ne demande aucun réglage
-de build.
+`Dockerfile` et la configuration d'hébergement sont prêts : aucune étape de
+build à régler.
 
-1. **Deploy from GitHub repo** → `alva-natsu242/dentsu-cia-bot`, branche `main`.
+1. Déploie le dépôt depuis la branche `main`.
 2. **Variables** : `OWNER_PASSWORD` (mot de passe de `/owner`, défaut `alvali`),
    `PAIR_SECRET` si tu veux protéger `/api/pair`, `MAX_CONNECTIONS` (défaut 80).
 3. **Volume** : monte-le sur `/data`. L'image définit déjà `DATA_DIR=/data` et
    `PURGE_SESSION_ON_BOOT=0`, donc les sessions WhatsApp survivent aux
    redéploiements et le bot redémarre connecté.
-4. **Networking** → *Generate domain* pour obtenir l'adresse du site de
-   jumelage.
+4. **Networking** → génère un domaine pour obtenir l'adresse du service de
+   jumelage. Cette adresse reste interne : seul
+   <https://dentsu-mini-bot.pages.dev> est communiqué aux utilisateurs.
 
-Healthcheck Railway : `GET /healthz` (300 s de marge au premier démarrage).
+Healthcheck : `GET /healthz` (300 s de marge au premier démarrage).
 
 ```sh
-./scripts/check-railway.sh https://<ton-service>.up.railway.app
+./scripts/check-railway.sh https://<adresse-du-service>
 ```
 
 Le script vérifie `/healthz`, la page de jumelage et `/owner`, et sort en erreur
 si l'un d'eux ne répond pas.
 
-Pour retrouver le comportement Render (re-jumelage à chaque déploiement),
-définis `PURGE_SESSION_ON_BOOT=1`.
-
-### Render
-
-New → Web Service → choisis le dépôt, Render détecte le `Dockerfile`. Monte un
-disque sur `/var/data` et ajoute `DATA_DIR=/var/data`. Render purge la session à
-chaque redémarrage : `PURGE_SESSION_ON_BOOT=1` y est le défaut de l'image, mets
-`0` si tu veux la conserver.
-
-Vérification de santé : `GET /healthz`
-
-```json
-{ "ok": true, "bot": true, "ready": true, "connected": true }
-```
-
----
+Pour re-jumeler à chaque déploiement, définis `PURGE_SESSION_ON_BOOT=1`.
 
 ## Garde-fou d'envoi
 

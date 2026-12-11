@@ -211,10 +211,38 @@ const reply = async (text) => rich.sendMessage(m.chat, {
 // Helpers partagés par les commandes du menu (aucun fichier annexe).
 const waSend = (content, options = {}) => rich.sendMessage(from, content, { quoted: fakeSystem, ...options });
 
+// Réponse « à copier » : le texte part avec un bouton cta_copy en bas. Un
+// appui met la valeur dans le presse-papiers, sans avoir à la sélectionner.
+// Si WhatsApp refuse le message interactif, on renvoie le texte simple.
+async function sendCopyable(body, value, { label = '📋 COPY', footer } = {}) {
+    const text = String(body || '').trim();
+    const copy = String(value || '').trim();
+    const byline = footer === undefined ? require('./lib/menuButtons').FOOTER : footer;
+    if (!copy || text.length > 1000) {
+        // Pas de valeur à copier, ou texte trop long pour une carte : texte normal.
+        return reply(copy && !text.includes(copy) ? `${text}\n\n${copy}` : text);
+    }
+    try {
+        await rich.sendMessage(m.chat, {
+            interactiveMessage: {
+                title: text,
+                footer: byline,
+                buttons: [{
+                    name: 'cta_copy',
+                    buttonParamsJson: JSON.stringify({ display_text: label, id: copy, copy_code: copy }),
+                }],
+            },
+        }, { quoted: fakeSystem });
+    } catch (e) {
+        console.log('copyable: bouton refusé, repli texte -', e?.message || e);
+        await reply(`${text}\n\n${copy}`);
+    }
+}
+
 // Un corps de message interactif WhatsApp est limité à 1024 caractères : un
 // menu trop long (ALL MENU) part en plusieurs messages, coupés entre sections.
 const MENU_PART_LIMIT = 900;
-async function sendMenuParts({ rich, from, quoted, text, buttons, image, fallback }) {
+async function sendMenuParts({ rich, from, quoted, text, buttons, image, fallback, footer = '', retryButtons = null }) {
     const blocks = String(text || '').split('\n\n');
     const parts = [];
     let current = '';
@@ -234,9 +262,21 @@ async function sendMenuParts({ rich, from, quoted, text, buttons, image, fallbac
         if (i === 0) {
             try {
                 await rich.sendMessage(from, {
-                    interactiveMessage: { title: part, footer: '', image, buttons },
+                    interactiveMessage: { title: part, footer, image, buttons },
                 }, { quoted });
             } catch (e) {
+                // WhatsApp refuse parfois un 4e bouton : on réessaie avec la
+                // version compacte avant de retomber sur la légende texte.
+                if (retryButtons) {
+                    try {
+                        await rich.sendMessage(from, {
+                            interactiveMessage: { title: part, footer, image, buttons: retryButtons },
+                        }, { quoted });
+                        continue;
+                    } catch (e2) {
+                        console.log('menu: version compacte refusée -', e2?.message || e2);
+                    }
+                }
                 console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
                 await rich.sendMessage(from, { image, caption: fallback(part) }, { quoted });
             }
@@ -731,7 +771,7 @@ case 'menu': {
     const { buttons } = buildIntroButtons({ introBody: intro, headerImage: image }).interactiveMessage.nativeFlowMessage;
     try {
         await rich.sendMessage(from, {
-            interactiveMessage: { title: intro, footer: '', image, buttons },
+            interactiveMessage: { title: intro, footer: require('./lib/menuButtons').FOOTER, image, buttons },
         }, { quoted: fakeSystem });
     } catch (e) {
         console.log('menu: liste refusée, repli image + légende -', e?.message || e);
@@ -779,6 +819,7 @@ case 'thanks': {
     if (!menuText) { reply(`❌ Unknown menu: ${command}`); break; }
 
     const image = menuLib.loadMenuPhoto();
+    const { FOOTER } = require('./lib/menuButtons');
     const { buttons } = buildMenuButtons({
         menuBody: menuText,
         headerImage: image,
@@ -786,7 +827,23 @@ case 'thanks': {
         thanks: menuLib.THANKS,
         ownerUrl: `https://wa.me/${menuLib.OWNER_NUMBER}`,
         websiteUrl: menuLib.WEBSITE_URL,
+        channelUrl: menuLib.NEWSLETTER_URL,
     }).interactiveMessage.nativeFlowMessage;
+
+    // OWNER MENU a 4 boutons (THANK TO, CHANNEL, OWNER, BACK) : si le 4e est
+    // refusé, on renvoie la version à 3 boutons (sans OWNER).
+    const retryButtons = mode === 'owner'
+        ? buildMenuButtons({
+            menuBody: menuText,
+            headerImage: image,
+            mode,
+            thanks: menuLib.THANKS,
+            ownerUrl: `https://wa.me/${menuLib.OWNER_NUMBER}`,
+            websiteUrl: menuLib.WEBSITE_URL,
+            channelUrl: menuLib.NEWSLETTER_URL,
+            compact: true,
+        }).interactiveMessage.nativeFlowMessage.buttons
+        : null;
 
     await sendMenuParts({
         rich,
@@ -795,6 +852,8 @@ case 'thanks': {
         text: menuText,
         buttons,
         image,
+        footer: FOOTER,
+        retryButtons,
         fallback: buildMenuFallback,
     });
 }
@@ -814,7 +873,7 @@ case 'thanks_card': {
     await rich.sendMessage(m.chat, { react: { text: '💐', key: m.key } }).catch(() => {});
     const image = menuLib.loadMenuPhoto();
     const { buttons } = buildMenuButtons({ menuBody: text, headerImage: image, mode: 'thanks' }).interactiveMessage.nativeFlowMessage;
-    await sendMenuParts({ rich, from, quoted: fakeSystem, text, buttons, image, fallback: buildMenuFallback });
+    await sendMenuParts({ rich, from, quoted: fakeSystem, text, buttons, image, footer: require('./lib/menuButtons').FOOTER, fallback: buildMenuFallback });
 }
 break;
 
@@ -993,7 +1052,8 @@ break;
 case 'grouplink': {
     if (!needAdmin()) return;
     try {
-        reply(`🔗 https://chat.whatsapp.com/${await rich.groupInviteCode(from)}`);
+        const link = `https://chat.whatsapp.com/${await rich.groupInviteCode(from)}`;
+        await sendCopyable(`🔗 *Group link*\n${link}`, link, { label: '📋 COPY LINK' });
     } catch (e) { reply(`❌ grouplink: ${e.message}`); }
 }
 break;
@@ -1001,7 +1061,8 @@ break;
 case 'resetlink': {
     if (!needAdmin()) return;
     try {
-        reply(`♻️ New link: https://chat.whatsapp.com/${await rich.groupRevokeInvite(from)}`);
+        const link = `https://chat.whatsapp.com/${await rich.groupRevokeInvite(from)}`;
+        await sendCopyable(`♻️ *New group link*\n${link}`, link, { label: '📋 COPY LINK' });
     } catch (e) { reply(`❌ resetlink: ${e.message}`); }
 }
 break;
@@ -1091,7 +1152,6 @@ case 'play':
 case 'song':
 case 'ytmp3': {
     if (!text) return reply(`❌ Example: ${prefix}${command} song name or link`);
-    await reply('⏳ Downloading audio…');
     let title = '';
     try {
         // 1) lien direct → l'API convertit ; sinon recherche par titre.
@@ -1113,9 +1173,10 @@ case 'ytmp3': {
             mimetype: 'audio/mp4',
             fileName: `${String(title || 'audio').replace(/[^\w.-]+/g, '_').slice(0, 60)}.mp3`,
             ptt: false,
+            // Le titre est dans le nom du fichier : un seul message, pas de
+            // légende séparée après l'audio.
             contextInfo: { mentionedJid: [sender] },
         }, { quoted: fakeSystem });
-        reply(`🎵 *${title || 'Audio'}*\n📡 api.drextrash.online`);
     } catch (e) {
         // Secours : yt-dlp puis module local.
         console.log(`${command}: API Trashcore KO (${e?.message || e}), repli yt-dlp`);
@@ -1128,7 +1189,6 @@ case 'ytmp3': {
                 ptt: false,
                 contextInfo: { mentionedJid: [sender] },
             }, { quoted: fakeSystem });
-            reply(`🎵 *${foundTitle || text || 'Audio'}*`);
         } catch (e2) {
             reply(`❌ ${command}: ${e2.message}\n_(download service unavailable right now)_`);
         }
@@ -1139,7 +1199,6 @@ break;
 // `ytmp4` : un titre ou un lien → fichier vidéo.
 case 'ytmp4': {
     if (!text) return reply(`❌ Example: ${prefix}ytmp4 song name or link`);
-    await reply('⏳ Downloading video…');
     try {
         let link = isHttpUrl(text) ? String(text).trim() : '';
         let title = '';
@@ -1158,7 +1217,7 @@ case 'ytmp4': {
         const buffer = await drexFetchMedia(media, 96);
         await rich.sendMessage(from, {
             video: buffer,
-            caption: `🎬 *${title || 'Video'}*\n📡 api.drextrash.online`,
+            caption: `🎬 *${title || 'Video'}*`,
             contextInfo: { mentionedJid: [sender] },
         }, { quoted: fakeSystem });
     } catch (e) {
@@ -1209,7 +1268,6 @@ break;
 case 'tiktok': {
     const url = String(text || '').trim();
     if (!/tiktok\.com/i.test(url)) return reply(`❌ Example: ${prefix}tiktok https://tiktok.com/...`);
-    await reply('⏳ Downloading TikTok…');
     try {
         let data;
         try {
@@ -1228,7 +1286,7 @@ case 'tiktok': {
         const author = drexPick(data, ['author', 'username', 'data.author', 'data.username']);
         await waSend({
             video: { url: media },
-            caption: `🎵 *TikTok*${author ? ` — @${author}` : ''}${title ? `\n${title}` : ''}\n📡 api.drextrash.online`,
+            caption: `🎵 *TikTok*${author ? ` — @${author}` : ''}${title ? `\n${title}` : ''}`,
         });
     } catch (e) {
         reply(`❌ tiktok: ${e.message}`);
@@ -1239,7 +1297,6 @@ break;
 case 'instagram': {
     const url = String(text || '').trim();
     if (!/instagram\.com/i.test(url)) return reply(`❌ Example: ${prefix}instagram https://instagram.com/p/...`);
-    await reply('⏳ Downloading Instagram…');
     try {
         let data;
         try {
@@ -1260,9 +1317,9 @@ case 'instagram': {
         }
         const type = drexPick(data, ['type', 'data.type']);
         if (type === 'video' || /\.mp4/i.test(String(media))) {
-            await waSend({ video: { url: media }, caption: '📸 Instagram\n📡 api.drextrash.online' });
+            await waSend({ video: { url: media }, caption: '📸 Instagram' });
         } else {
-            await waSend({ image: { url: media }, caption: '📸 Instagram\n📡 api.drextrash.online' });
+            await waSend({ image: { url: media }, caption: '📸 Instagram' });
         }
     } catch (e) { reply(`❌ instagram: ${e.message}`); }
 }
@@ -1271,7 +1328,6 @@ break;
 case 'fb': {
     const url = String(text || '').trim();
     if (!/facebook\.com|fb\.watch/i.test(url)) return reply(`❌ Example: ${prefix}fb https://facebook.com/...`);
-    await reply('⏳ Downloading Facebook…');
     try {
         let data;
         try {
@@ -1288,7 +1344,7 @@ case 'fb': {
             await waSend({ video: dl.buffer, caption: '📘 Facebook' });
             return;
         }
-        await waSend({ video: { url: media }, caption: '📘 Facebook\n📡 api.drextrash.online' });
+        await waSend({ video: { url: media }, caption: '📘 Facebook' });
     } catch (e) { reply(`❌ fb: ${e.message}`); }
 }
 break;
@@ -1298,7 +1354,6 @@ case 'spotify': {
     if (!/open\.spotify\.com|spotify\.link/i.test(url)) {
         return reply(`❌ Example: ${prefix}spotify https://open.spotify.com/track/...\n_(a Spotify link is needed)_`);
     }
-    await reply('⏳ Downloading Spotify…');
     try {
         const data = await drexApi('/downloader/spotify', { url });
         const media = drexPick(data, ['download_url', 'url', 'data.download_url', 'data.url', 'result.url']);
@@ -1306,13 +1361,13 @@ case 'spotify': {
         const title = drexPick(data, ['title', 'data.title', 'result.title']);
         const artist = drexPick(data, ['artist', 'data.artist', 'result.artist']);
         const buffer = await drexFetchMedia(media);
+        const spotifyName = [title || 'spotify', artist ? `- ${artist}` : ''].filter(Boolean).join(' ').trim();
         await rich.sendMessage(from, {
             audio: buffer,
             mimetype: 'audio/mp4',
-            fileName: `${String(title || 'spotify').replace(/[^\w.-]+/g, '_').slice(0, 60)}.mp3`,
+            fileName: `${spotifyName.replace(/[^\w.-]+/g, '_').slice(0, 60)}.mp3`,
             ptt: false,
         }, { quoted: fakeSystem });
-        reply(`🎧 *${title || 'Spotify'}*${artist ? `\n👤 ${artist}` : ''}\n📡 api.drextrash.online`);
     } catch (e) {
         // Secours : titre via oEmbed Spotify, puis yt-dlp sur YouTube.
         console.log(`spotify: API Trashcore KO (${e?.message || e}), repli yt-dlp`);
@@ -1332,7 +1387,6 @@ case 'spotify': {
                 fileName: `${String(foundTitle || query).replace(/[^\w.-]+/g, '_').slice(0, 60)}.${ext || 'm4a'}`,
                 ptt: false,
             }, { quoted: fakeSystem });
-            reply(`🎧 *${foundTitle || query}*`);
         } catch (e2) { reply(`❌ spotify: ${e2.message}`); }
     }
 }
@@ -1341,7 +1395,6 @@ break;
 case 'mediafire': {
     const url = String(text || '').trim();
     if (!/mediafire\.com/i.test(url)) return reply(`❌ Example: ${prefix}mediafire https://mediafire.com/file/...`);
-    await reply('⏳ Reading MediaFire…');
     try {
         let data;
         try {
@@ -1359,7 +1412,7 @@ case 'mediafire': {
             document: { url: link },
             fileName: name,
             mimetype: 'application/octet-stream',
-            caption: `📦 *${name}*${size ? `\n💾 ${size}` : ''}\n📡 api.drextrash.online`,
+            caption: `📦 *${name}*${size ? `\n💾 ${size}` : ''}`,
         });
     } catch (e) { reply(`❌ mediafire: ${e.message}`); }
 }
@@ -1368,7 +1421,6 @@ break;
 case 'gdrive': {
     const url = String(text || '').trim();
     if (!/drive\.google\.com/i.test(url)) return reply(`❌ Example: ${prefix}gdrive https://drive.google.com/file/d/...`);
-    await reply('⏳ Reading Google Drive…');
     try {
         const data = await drexApi('/downloader/gdrive', { url });
         const link = drexPick(data, ['downloadUrl', 'download_url', 'url', 'data.downloadUrl']);
@@ -1378,7 +1430,7 @@ case 'gdrive': {
             document: { url: link },
             fileName: name,
             mimetype: 'application/octet-stream',
-            caption: `📦 *${name}*\n📡 api.drextrash.online`,
+            caption: `📦 *${name}*`,
         });
     } catch (e) { reply(`❌ gdrive: ${e.message}`); }
 }
@@ -1463,8 +1515,8 @@ case 'shorturl': {
     const link = String(text || '').match(/https?:\/\/\S+/)?.[0];
     if (!link) return reply(`❌ Example: ${prefix}shorturl https://example.com/very/long/link`);
     try {
-        const short = await miniJson(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(link)}`, { responseType: 'text', transformResponse: [(d) => d] });
-        reply(`🔗 ${short}`);
+        const short = String(await miniJson(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(link)}`, { responseType: 'text', transformResponse: [(d) => d] })).trim();
+        await sendCopyable(`🔗 *Short link*\n${short}`, short);
     } catch (e) { reply(`❌ shorturl: ${e.message}`); }
 }
 break;
@@ -1480,7 +1532,8 @@ case 'tourl': {
         form.append('reqtype', 'fileupload');
         form.append('fileToUpload', buffer, { filename: 'file' });
         const { data } = await miniHttp.post('https://catbox.moe/user/api.php', form, { headers: form.getHeaders(), timeout: 90000 });
-        reply(`🔗 ${String(data).trim()}`);
+        const url = String(data).trim();
+        await sendCopyable(`🔗 *File link*\n${url}`, url);
     } catch (e) { reply(`❌ tourl: ${e.message}`); }
 }
 break;
@@ -1813,7 +1866,7 @@ case 'genpass': {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
     let password = '';
     for (let i = 0; i < length; i++) password += chars[Math.floor(Math.random() * chars.length)];
-    reply(`🔐 ${password}`);
+    await sendCopyable(`🔐 *Password · ${length} characters*\n${password}`, password, { label: '📋 COPY PASSWORD' });
 }
 break;
 
@@ -1821,7 +1874,8 @@ case 'calculate': {
     if (!text) return reply(`❌ Example: ${prefix}calculate 2+2*3`);
     try {
         const math = require('mathjs');
-        reply(`🧮 ${text} = *${math.evaluate(String(text))}*`);
+        const result = String(math.evaluate(String(text)));
+        await sendCopyable(`🧮 ${text} = *${result}*`, result, { label: '📋 COPY RESULT' });
     } catch (e) { reply(`❌ calculate: ${e.message}`); }
 }
 break;
@@ -1829,14 +1883,15 @@ break;
 case 'fancy': {
     if (!text) return reply(`❌ Example: ${prefix}fancy hello`);
     const map = { a: '𝓪', b: '𝓫', c: '𝓬', d: '𝓭', e: '𝓮', f: '𝓯', g: '𝓰', h: '𝓱', i: '𝓲', j: '𝓳', k: '𝓴', l: '𝓵', m: '𝓶', n: '𝓷', o: '𝓸', p: '𝓹', q: '𝓺', r: '𝓻', s: '𝓼', t: '𝓽', u: '𝓾', v: '𝓿', w: '𝔀', x: '𝔁', y: '𝔂', z: '𝔃' };
-    reply(String(text).toLowerCase().split('').map((c) => map[c] || c).join(''));
+    const fancyText = String(text).toLowerCase().split('').map((c) => map[c] || c).join('');
+    await sendCopyable(fancyText, fancyText);
 }
 break;
 
 case 'myip': {
     try {
         const data = await miniJson('https://api.ipify.org?format=json');
-        reply(`🌐 *Your IP:* ${data.ip}`);
+        await sendCopyable(`🌐 *Your IP*\n${data.ip}`, data.ip);
     } catch (e) { reply(`❌ myip: ${e.message}`); }
 }
 break;
@@ -1869,7 +1924,8 @@ case 'iplookup': {
                 `🕒 ${d.timezone || '?'}`,
             ].join('\n');
         }
-        reply(out);
+        const ipValue = (out.match(/\*IP:\*\s*(\S+)/) || [])[1] || '';
+        await sendCopyable(out, ipValue);
     } catch (e) { reply(`❌ iplookup: ${e.message}`); }
 }
 break;
@@ -1880,7 +1936,8 @@ case 'currency': {
         const data = await miniJson(`https://open.er-api.com/v6/latest/${encodeURIComponent(from)}`);
         const rate = data?.rates?.[to];
         if (!rate) throw new Error(`unknown currency ${to}`);
-        reply(`💱 ${amount} ${from} = *${(Number(amount || 1) * rate).toFixed(2)} ${to}*`);
+        const converted = `${(Number(amount || 1) * rate).toFixed(2)} ${to}`;
+        await sendCopyable(`💱 ${amount} ${from} = *${converted}*`, converted, { label: '📋 COPY AMOUNT' });
     } catch (e) { reply(`❌ currency: ${e.message}\nUsage: ${prefix}currency USD EUR 10`); }
 }
 break;
@@ -1952,7 +2009,8 @@ case 'dictionary': {
         const entry = data?.[0];
         const meaning = entry?.meanings?.[0];
         if (!meaning) throw new Error('word not found');
-        reply(`📖 *${entry.word}* (${meaning.partOfSpeech})\n\n${meaning.definitions.slice(0, 3).map((d, i) => `${i + 1}. ${d.definition}`).join('\n')}`);
+        const defs = meaning.definitions.slice(0, 3).map((d, i) => `${i + 1}. ${d.definition}`).join('\n');
+        await sendCopyable(`📖 *${entry.word}* (${meaning.partOfSpeech})\n\n${defs}`, defs, { label: '📋 COPY DEFINITION' });
     } catch (e) { reply(`❌ dictionary: ${e.message}`); }
 }
 break;
@@ -2029,8 +2087,12 @@ case 'translate': {
     const raw = String(text || '');
     if (!raw) return reply(`❌ Example: ${prefix}translate en|fr your text`);
     const [maybeLang, ...rest] = raw.split(' ');
-    const target = /^[a-z]{2}$/i.test(maybeLang) ? maybeLang.toLowerCase() : 'en';
-    const content = /^[a-z]{2}$/i.test(maybeLang) ? rest.join(' ') : raw;
+    // Accepte `.translate fr bonjour` et `.translate en|fr hello` : seule la
+    // langue d'arrivée compte (celle qui suit le « | » quand il y en a un).
+    const langMatch = /^([a-z]{2})(?:\|([a-z]{2}))?$/i.exec(maybeLang || '');
+    const target = langMatch ? (langMatch[2] || langMatch[1]).toLowerCase() : 'en';
+    const content = langMatch ? rest.join(' ') : raw;
+    if (!content.trim()) return reply(`❌ Example: ${prefix}translate en|fr your text`);
     try {
         // 1) Google (gtx) ; 2) MyMemory, qui exige une langue source :
         //    on devine « fr » vers l'anglais et « en » pour le reste.
@@ -2048,7 +2110,8 @@ case 'translate': {
             if (!out || /INVALID|MYMEMORY WARNING/i.test(out)) throw new Error('translation service is busy');
             translated = out;
         }
-        reply(`🌍 *${target.toUpperCase()}*\n\n${translated || content}`);
+        const out = translated || content;
+        await sendCopyable(`🌍 *${target.toUpperCase()}*\n\n${out}`, out, { label: '📋 COPY TEXT' });
     } catch (e) { reply(`❌ translate: ${e.message}`); }
 }
 break;
@@ -2221,8 +2284,9 @@ Format: .bot 242xxxxxxx`);
   const cu = fs.readFileSync(require('./lib/paths').PAIRING_FILE, 'utf-8');
   const cuObj = JSON.parse(cu);
 
-  // Send just the code first
-  await rich.sendMessage(from, { text: `${cuObj.code}` }, { quoted: fakeSystem });
+  // Le code part avec un bouton : un appui le copie, plus besoin de le
+  // recopier à la main dans l'écran de jumelage.
+  await sendCopyable(`${cuObj.code}`, cuObj.code, { label: '📋 COPY CODE' });
 
   // Send the instructions next
   const instructions = `
@@ -2344,36 +2408,14 @@ try {
   return reply(`❌ Could not read this channel : ${e?.message || 'unknown error'}`)
 }
 const channelId = String(res?.id || '').trim()
-let teks = `* *ID :* ${channelId || '—'}
-* *Name :* ${res?.name || '—'}
-* *Follower:* ${res?.subscribers ?? '—'}
-* *Status :* ${res?.state || '—'}
-* *Verified :* ${res?.verification == "VERIFIED" ? "Verified" : "No"}
-`
-// Bouton du bas : un appui copie l'ID directement dans le presse-papiers,
-// plus besoin de le sélectionner ni de le recopier à la main.
-const copyButtons = channelId
-  ? [{
-      name: 'cta_copy',
-      buttonParamsJson: JSON.stringify({
-        display_text: '📋 𝗖𝗢𝗣𝗬 𝗜𝗗𝗖𝗛',
-        id: channelId,
-        copy_code: channelId,
-      }),
-    }]
-  : []
-try {
-  await rich.sendMessage(m.chat, {
-    interactiveMessage: {
-      title: teks,
-      footer: 'One tap copies the channel ID.',
-      buttons: copyButtons,
-    },
-  }, { quoted: fakeSystem })
-} catch (e) {
-  console.log('idch: bouton copier refusé, repli texte -', e?.message || e)
-  await reply(`${teks}${channelId ? `\n*Copy :* ${channelId}` : ''}`)
-}
+const teks = `*ID :* ${channelId || '—'}
+*Name :* ${res?.name || '—'}
+*Follower:* ${res?.subscribers ?? '—'}
+*Status :* ${res?.state || '—'}
+*Verified :* ${res?.verification == "VERIFIED" ? "Verified" : "No"}`
+// Bouton du bas : un appui copie l'ID dans le presse-papiers, plus besoin de
+// le sélectionner ni de le recopier à la main.
+await sendCopyable(teks, channelId, { label: '📋 𝗖𝗢𝗣𝗬 𝗜𝗗𝗖𝗛' })
 }
     break;
     

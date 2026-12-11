@@ -277,6 +277,102 @@ const miniCaption = (name) => `𖤍  ${name}`;
 const miniHttp = axios.create({ timeout: 60000 });
 const miniJson = async (url, options) => (await miniHttp.get(url, options)).data;
 
+// ── API Trashcore (https://api.drextrash.online) ──────────────────
+// Fournit les téléchargements du menu DOWNLOAD. Sans clé. Quand l'API ne
+// répond pas (tunnel hors ligne, 5xx, HTML d'erreur), `drexApi` lève une
+// erreur : chaque commande garde alors sa méthode d'origine en secours.
+const DREX_BASE = "https://api.drextrash.online";
+
+async function drexApi(path, params = {}) {
+  const url = DREX_BASE + path;
+  let res;
+  try {
+    res = await axios.get(url, { params, timeout: 55000, validateStatus: () => true });
+  } catch (e) {
+    throw new Error(`API unreachable (${e?.code || e?.message || 'network'})`);
+  }
+  const raw = typeof res.data === 'string' ? res.data : JSON.stringify(res.data ?? '');
+  if (res.status !== 200) throw new Error(`API error ${res.status}`);
+  if (/^\s*</.test(String(raw))) throw new Error('API returned a web page instead of JSON');
+  let data = res.data;
+  if (typeof data === 'string') {
+    try { data = JSON.parse(data); } catch { throw new Error('API returned invalid JSON'); }
+  }
+  if (!data || typeof data !== 'object') throw new Error('API returned an empty answer');
+  if (data.error || data.status === false || data.success === false) {
+    throw new Error(String(data.error || data.message || 'API refused the request'));
+  }
+  return data;
+}
+
+// Le premier champ non vide parmi plusieurs noms possibles.
+function drexPick(data, keys) {
+  for (const key of keys) {
+    const value = key.split('.').reduce((obj, part) => (obj == null ? obj : obj[part]), data);
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'number') return String(value);
+  }
+  return '';
+}
+
+// Téléchargement de secours : yt-dlp (moteur à jour, formats DASH), puis
+// l'ancien module local. `input` peut être une URL ou `ytsearch1:titre`.
+async function miniYtDlp(input, kind) {
+  const ytDlp = require('./lib/ytdlp');
+  return ytDlp.download(input, kind, { timeout: kind === 'video' ? 300000 : 180000 });
+}
+const AUDIO_MIME = { m4a: 'audio/mp4', mp3: 'audio/mpeg', webm: 'audio/webm', opus: 'audio/ogg', ogg: 'audio/ogg' };
+const isHttpUrl = (value) => /^https?:\/\//i.test(String(value || '').trim());
+
+// Chaîne de secours commune : yt-dlp par recherche, puis par l'URL trouvée
+// par yt-search, puis l'ancien module local. Une panne isolée de YouTube ne
+// condamne donc plus la commande.
+async function grabMedia(input, kind) {
+  const wantsVideo = kind === 'video';
+  const candidates = [];
+  if (isHttpUrl(input)) {
+    candidates.push(String(input).trim());
+  } else {
+    candidates.push(`ytsearch1:${String(input)}`);
+    try {
+      const found = await miniYtFind(input);
+      if (found?.url) candidates.push(found.url);
+    } catch (error) {
+      console.log(`yt-search indisponible : ${error?.message || error}`);
+    }
+  }
+  let lastError = null;
+  for (const target of candidates) {
+    try {
+      return await miniYtDlp(target, kind);
+    } catch (error) {
+      lastError = error;
+      console.log(`yt-dlp KO sur ${String(target).slice(0, 60)} : ${error?.message || error}`);
+    }
+  }
+  // Dernier recours : @distube/ytdl-core.
+  const video = await miniYtFind(input);
+  const buffer = await miniYtDownload(video.url, wantsVideo ? 'video' : 'audio');
+  return { buffer, ext: wantsVideo ? 'mp4' : 'm4a', title: video.title, timestamp: video.timestamp };
+}
+
+// Télécharge un média (URL) et le renvoie en Buffer, sans passer par la RAM
+// du serveur d'API. `limitMb` évite d'aspirer un fichier géant.
+async function drexFetchMedia(url, limitMb = 64) {
+  if (!/^https?:\/\//i.test(String(url || ''))) throw new Error('no media url');
+  const res = await axios.get(url, {
+    responseType: 'arraybuffer',
+    timeout: 120000,
+    maxContentLength: limitMb * 1024 * 1024,
+    maxBodyLength: limitMb * 1024 * 1024,
+    headers: { 'User-Agent': 'Mozilla/5.0 (WhatsApp bot)' },
+  });
+  const buffer = Buffer.from(res.data);
+  if (!buffer.length) throw new Error('empty media');
+  return buffer;
+}
+
+
 // Recherche YouTube : un lien passe tel quel, sinon on cherche par titre.
 async function miniYtFind(query) {
   const yts = require('yt-search');
@@ -981,38 +1077,101 @@ break;
 // ═══════════════════════════════════════════════════════════════
 //  DOWNLOAD MENU
 // ═══════════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════
+//  DOWNLOAD MENU — API Trashcore (api.drextrash.online), avec secours
+// ═══════════════════════════════════════════════════════════════
+
+// Une recherche YouTube en lien direct : un lien passe tel quel.
+
+// `play`, `song`, `ytmp3` : un titre ou un lien → fichier audio.
 case 'play':
 case 'song':
 case 'ytmp3': {
     if (!text) return reply(`❌ Example: ${prefix}${command} song name or link`);
+    await reply('⏳ Downloading audio…');
+    let title = '';
     try {
-        await reply('⏳ Downloading audio…');
-        const video = await miniYtFind(text);
-        const buffer = await miniYtDownload(video.url, 'audio');
+        // 1) lien direct → l'API convertit ; sinon recherche par titre.
+        let link = isHttpUrl(text) ? String(text).trim() : '';
+        if (!link) {
+            const found = await drexApi('/downloader/ytplay', { q: String(text) });
+            link = drexPick(found, ['download_url', 'url', 'data.download_url', 'data.url', 'result.download_url']);
+            title = drexPick(found, ['title', 'data.title', 'result.title']);
+            if (!link) throw new Error('API gave no download link');
+        } else {
+            const data = await drexApi('/downloader/ytmp3', { url: link });
+            title = drexPick(data, ['title', 'data.title', 'result.title']);
+            link = drexPick(data, ['download_url', 'url', 'data.download_url', 'data.url', 'result.download_url', 'result.url']);
+            if (!link) throw new Error('API gave no download link');
+        }
+        const buffer = await drexFetchMedia(link);
         await rich.sendMessage(from, {
             audio: buffer,
             mimetype: 'audio/mp4',
-            fileName: `${String(video.title || 'audio').replace(/[^\w.-]+/g, '_').slice(0, 60)}.mp3`,
+            fileName: `${String(title || 'audio').replace(/[^\w.-]+/g, '_').slice(0, 60)}.mp3`,
             ptt: false,
             contextInfo: { mentionedJid: [sender] },
         }, { quoted: fakeSystem });
-        reply(`🎵 *${video.title || 'Audio'}*${video.timestamp ? `\n⏱ ${video.timestamp}` : ''}`);
-    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+        reply(`🎵 *${title || 'Audio'}*\n📡 api.drextrash.online`);
+    } catch (e) {
+        // Secours : yt-dlp puis module local.
+        console.log(`${command}: API Trashcore KO (${e?.message || e}), repli yt-dlp`);
+        try {
+            const { buffer, ext, title: foundTitle } = await grabMedia(text, 'audio');
+            await rich.sendMessage(from, {
+                audio: buffer,
+                mimetype: AUDIO_MIME[ext] || 'audio/mp4',
+                fileName: `${String(foundTitle || text || 'audio').replace(/[^\w.-]+/g, '_').slice(0, 60)}.${ext || 'm4a'}`,
+                ptt: false,
+                contextInfo: { mentionedJid: [sender] },
+            }, { quoted: fakeSystem });
+            reply(`🎵 *${foundTitle || text || 'Audio'}*`);
+        } catch (e2) {
+            reply(`❌ ${command}: ${e2.message}\n_(download service unavailable right now)_`);
+        }
+    }
 }
 break;
 
+// `ytmp4` : un titre ou un lien → fichier vidéo.
 case 'ytmp4': {
     if (!text) return reply(`❌ Example: ${prefix}ytmp4 song name or link`);
+    await reply('⏳ Downloading video…');
     try {
-        await reply('⏳ Downloading video…');
-        const video = await miniYtFind(text);
-        const buffer = await miniYtDownload(video.url, 'video');
+        let link = isHttpUrl(text) ? String(text).trim() : '';
+        let title = '';
+        if (!link) {
+            const yts = require('yt-search');
+            const found = await yts(String(text));
+            const video = (found.videos || [])[0];
+            if (!video) throw new Error('no video found');
+            link = video.url;
+            title = video.title;
+        }
+        const data = await drexApi('/downloader/ytmp4', { url: link });
+        title = drexPick(data, ['title', 'data.title', 'result.title']) || title;
+        const media = drexPick(data, ['download_url', 'url', 'data.download_url', 'data.url', 'result.download_url', 'result.url']);
+        if (!media) throw new Error('API gave no download link');
+        const buffer = await drexFetchMedia(media, 96);
         await rich.sendMessage(from, {
             video: buffer,
-            caption: `🎬 *${video.title || 'Video'}*`,
+            caption: `🎬 *${title || 'Video'}*\n📡 api.drextrash.online`,
             contextInfo: { mentionedJid: [sender] },
         }, { quoted: fakeSystem });
-    } catch (e) { reply(`❌ ytmp4: ${e.message}`); }
+    } catch (e) {
+        console.log(`ytmp4: API Trashcore KO (${e?.message || e}), repli yt-dlp`);
+        try {
+            const { buffer, title: foundTitle } = await grabMedia(text, 'video');
+            await rich.sendMessage(from, {
+                video: buffer,
+                caption: `🎬 *${foundTitle || text || 'Video'}*`,
+                contextInfo: { mentionedJid: [sender] },
+            }, { quoted: fakeSystem });
+        } catch (e2) {
+            reply(`❌ ytmp4: ${e2.message}\n_(download service unavailable right now)_`);
+        }
+    }
 }
 break;
 
@@ -1020,50 +1179,206 @@ case 'yts':
 case 'ytsearch': {
     if (!text) return reply(`❌ Example: ${prefix}yts song name`);
     try {
-        const found = await require('yt-search')(String(text));
-        const list = (found.videos || []).slice(0, 8);
-        if (!list.length) return reply('❌ No result.');
-        reply(`🔎 *${text}*\n\n` + list.map((v, i) =>
-            `${i + 1}. ${v.title}\n   ⏱ ${v.timestamp} · ${v.author?.name || ''}\n   ${v.url}`).join('\n\n'));
-    } catch (e) { reply(`❌ yts: ${e.message}`); }
+        const data = await drexApi('/search/youtube', { q: String(text) });
+        const list = data.results || data.data?.results || data.videos || data.data || [];
+        const items = (Array.isArray(list) ? list : []).slice(0, 8);
+        if (!items.length) throw new Error('API gave no result');
+        reply(`🔎 *${text}*\n\n` + items.map((v, i) => {
+            const title = v.title || v.name || '';
+            const url = v.url || v.link || (v.videoId ? `https://youtu.be/${v.videoId}` : '');
+            const meta = [v.duration || v.timestamp, v.author?.name || v.author || v.channel].filter(Boolean).join(' · ');
+            return `${i + 1}. ${title}${meta ? `\n   ⏱ ${meta}` : ''}${url ? `\n   ${url}` : ''}`;
+        }).join('\n\n'));
+    } catch (e) {
+        console.log(`yts: API Trashcore KO (${e?.message || e}), repli yt-search`);
+        try {
+            const found = await require('yt-search')(String(text));
+            const list = (found.videos || []).slice(0, 8);
+            if (!list.length) return reply('❌ No result.');
+            reply(`🔎 *${text}*\n\n` + list.map((v, i) =>
+                `${i + 1}. ${v.title}\n   ⏱ ${v.timestamp} · ${v.author?.name || ''}\n   ${v.url}`).join('\n\n'));
+        } catch (e2) {
+            reply(`❌ yts: ${e2.message}`);
+        }
+    }
 }
 break;
 
 case 'tiktok': {
-    const url = String(text || '');
-    if (!/tiktok\.com/.test(url)) return reply(`❌ Example: ${prefix}tiktok https://tiktok.com/...`);
+    const url = String(text || '').trim();
+    if (!/tiktok\.com/i.test(url)) return reply(`❌ Example: ${prefix}tiktok https://tiktok.com/...`);
+    await reply('⏳ Downloading TikTok…');
     try {
-        const data = await miniJson(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`);
-        const video = data?.data?.hdplay || data?.data?.play;
-        if (!video) throw new Error('video not found');
-        const link = video.startsWith('http') ? video : `https://www.tikwm.com${video}`;
-        await waSend({ video: { url: link }, caption: `🎵 ${data?.data?.title || 'TikTok'}` });
-    } catch (e) { reply(`❌ tiktok: ${e.message}`); }
-}
-break;
-
-case 'fb': {
-    if (!text) return reply(`❌ Example: ${prefix}fb https://facebook.com/...`);
-    try {
-        const data = await miniJson(`https://api.nexoracle.com/downloader/facebook?apikey=free&url=${encodeURIComponent(text)}`).catch(() => null);
-        const video = data?.result?.hd || data?.result?.sd || data?.result?.url;
-        if (!video) throw new Error('this link was refused (private, or the service is down)');
-        await waSend({ video: { url: video }, caption: '📘 Facebook' });
-    } catch (e) { reply(`❌ fb: ${e.message}`); }
+        let data;
+        try {
+            data = await drexApi('/downloader/tiktok', { url });
+        } catch (e) {
+            console.log(`tiktok: API Trashcore KO (${e?.message || e}), repli tikwm`);
+            data = await miniJson(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`);
+            const video = data?.data?.hdplay || data?.data?.play;
+            if (!video) throw new Error('video not found');
+            const link = video.startsWith('http') ? video : `https://www.tikwm.com${video}`;
+            return void (await waSend({ video: { url: link }, caption: `🎵 ${data?.data?.title || 'TikTok'}` }));
+        }
+        const media = drexPick(data, ['play', 'video', 'hd', 'download_url', 'url', 'data.play', 'data.video', 'data.hd', 'data.url']);
+        if (!media) throw new Error('API gave no video link');
+        const title = drexPick(data, ['title', 'desc', 'data.title', 'data.desc']);
+        const author = drexPick(data, ['author', 'username', 'data.author', 'data.username']);
+        await waSend({
+            video: { url: media },
+            caption: `🎵 *TikTok*${author ? ` — @${author}` : ''}${title ? `\n${title}` : ''}\n📡 api.drextrash.online`,
+        });
+    } catch (e) {
+        reply(`❌ tiktok: ${e.message}`);
+    }
 }
 break;
 
 case 'instagram': {
-    if (!text) return reply(`❌ Example: ${prefix}instagram https://instagram.com/p/...`);
+    const url = String(text || '').trim();
+    if (!/instagram\.com/i.test(url)) return reply(`❌ Example: ${prefix}instagram https://instagram.com/p/...`);
+    await reply('⏳ Downloading Instagram…');
     try {
-        const data = await miniJson(`https://api.nexoracle.com/downloader/instagram?apikey=free&url=${encodeURIComponent(text)}`).catch(() => null);
-        const list = data?.result || data?.data || [];
+        let data;
+        try {
+            data = await drexApi('/downloader/instagram', { url });
+        } catch (e) {
+            console.log(`instagram: API Trashcore KO (${e?.message || e}), repli nexoracle`);
+            data = await miniJson(`https://api.nexoracle.com/downloader/instagram?apikey=free&url=${encodeURIComponent(url)}`).catch(() => null);
+        }
+        const list = data?.media || data?.result || data?.data || [];
         const items = Array.isArray(list) ? list : [list];
-        const url = items.map((i) => i.url || i.download_url || i).find(Boolean);
-        if (!url) throw new Error('this link was refused (private, or the service is down)');
-        if (/\.mp4/i.test(url)) await waSend({ video: { url }, caption: '📸 Instagram' });
-        else await waSend({ image: { url }, caption: '📸 Instagram' });
+        const media = items.map((i) => i.media_url || i.url || i.download_url || i).find(Boolean);
+        if (!media) {
+            // Dernier recours : yt-dlp sait lire les posts publics.
+            console.log('instagram: aucun lien API, repli yt-dlp');
+            const dl = await miniYtDlp(url, 'video');
+            await waSend({ video: dl.buffer, caption: '📸 Instagram' });
+            return;
+        }
+        const type = drexPick(data, ['type', 'data.type']);
+        if (type === 'video' || /\.mp4/i.test(String(media))) {
+            await waSend({ video: { url: media }, caption: '📸 Instagram\n📡 api.drextrash.online' });
+        } else {
+            await waSend({ image: { url: media }, caption: '📸 Instagram\n📡 api.drextrash.online' });
+        }
     } catch (e) { reply(`❌ instagram: ${e.message}`); }
+}
+break;
+
+case 'fb': {
+    const url = String(text || '').trim();
+    if (!/facebook\.com|fb\.watch/i.test(url)) return reply(`❌ Example: ${prefix}fb https://facebook.com/...`);
+    await reply('⏳ Downloading Facebook…');
+    try {
+        let data;
+        try {
+            data = await drexApi('/downloader/facebook', { url });
+        } catch (e) {
+            console.log(`fb: API Trashcore KO (${e?.message || e}), repli nexoracle`);
+            data = await miniJson(`https://api.nexoracle.com/downloader/facebook?apikey=free&url=${encodeURIComponent(url)}`).catch(() => null);
+        }
+        const media = drexPick(data, ['hd', 'sd', 'url', 'download_url', 'media_url', 'result.hd', 'result.sd', 'result.url']);
+        if (!media) {
+            // Dernier recours : yt-dlp sait lire les vidéos publiques.
+            console.log('fb: aucun lien API, repli yt-dlp');
+            const dl = await miniYtDlp(url, 'video');
+            await waSend({ video: dl.buffer, caption: '📘 Facebook' });
+            return;
+        }
+        await waSend({ video: { url: media }, caption: '📘 Facebook\n📡 api.drextrash.online' });
+    } catch (e) { reply(`❌ fb: ${e.message}`); }
+}
+break;
+
+case 'spotify': {
+    const url = String(text || '').trim();
+    if (!/open\.spotify\.com|spotify\.link/i.test(url)) {
+        return reply(`❌ Example: ${prefix}spotify https://open.spotify.com/track/...\n_(a Spotify link is needed)_`);
+    }
+    await reply('⏳ Downloading Spotify…');
+    try {
+        const data = await drexApi('/downloader/spotify', { url });
+        const media = drexPick(data, ['download_url', 'url', 'data.download_url', 'data.url', 'result.url']);
+        if (!media) throw new Error('API gave no download link');
+        const title = drexPick(data, ['title', 'data.title', 'result.title']);
+        const artist = drexPick(data, ['artist', 'data.artist', 'result.artist']);
+        const buffer = await drexFetchMedia(media);
+        await rich.sendMessage(from, {
+            audio: buffer,
+            mimetype: 'audio/mp4',
+            fileName: `${String(title || 'spotify').replace(/[^\w.-]+/g, '_').slice(0, 60)}.mp3`,
+            ptt: false,
+        }, { quoted: fakeSystem });
+        reply(`🎧 *${title || 'Spotify'}*${artist ? `\n👤 ${artist}` : ''}\n📡 api.drextrash.online`);
+    } catch (e) {
+        // Secours : titre via oEmbed Spotify, puis yt-dlp sur YouTube.
+        console.log(`spotify: API Trashcore KO (${e?.message || e}), repli yt-dlp`);
+        try {
+            let track = '';
+            try {
+                const meta = await miniJson(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`, { timeout: 20000 });
+                track = String(meta?.title || '').trim();
+            } catch (e1) {
+                console.log(`spotify: oEmbed KO (${e1?.message || e1})`);
+            }
+            const query = track || String(text);
+            const { buffer, ext, title: foundTitle } = await miniYtDlp(`ytsearch1:${query}`, 'audio');
+            await rich.sendMessage(from, {
+                audio: buffer,
+                mimetype: AUDIO_MIME[ext] || 'audio/mp4',
+                fileName: `${String(foundTitle || query).replace(/[^\w.-]+/g, '_').slice(0, 60)}.${ext || 'm4a'}`,
+                ptt: false,
+            }, { quoted: fakeSystem });
+            reply(`🎧 *${foundTitle || query}*`);
+        } catch (e2) { reply(`❌ spotify: ${e2.message}`); }
+    }
+}
+break;
+
+case 'mediafire': {
+    const url = String(text || '').trim();
+    if (!/mediafire\.com/i.test(url)) return reply(`❌ Example: ${prefix}mediafire https://mediafire.com/file/...`);
+    await reply('⏳ Reading MediaFire…');
+    try {
+        let data;
+        try {
+            data = await drexApi('/downloader/mediafire', { url });
+        } catch (e) {
+            console.log(`mediafire: API Trashcore KO (${e?.message || e}), repli scraping`);
+            const html = await miniJson(url, { responseType: 'text', transformResponse: [(d) => d] });
+            data = { downloadUrl: /href="(https:\/\/download[^"]+)"/i.exec(String(html))?.[1] };
+        }
+        const link = drexPick(data, ['downloadUrl', 'download_url', 'url', 'data.downloadUrl']);
+        if (!link) throw new Error('download link not found');
+        const name = drexPick(data, ['fileName', 'filename', 'data.fileName']) || link.split('/').pop() || 'mediafire.bin';
+        const size = drexPick(data, ['size', 'data.size']);
+        await waSend({
+            document: { url: link },
+            fileName: name,
+            mimetype: 'application/octet-stream',
+            caption: `📦 *${name}*${size ? `\n💾 ${size}` : ''}\n📡 api.drextrash.online`,
+        });
+    } catch (e) { reply(`❌ mediafire: ${e.message}`); }
+}
+break;
+
+case 'gdrive': {
+    const url = String(text || '').trim();
+    if (!/drive\.google\.com/i.test(url)) return reply(`❌ Example: ${prefix}gdrive https://drive.google.com/file/d/...`);
+    await reply('⏳ Reading Google Drive…');
+    try {
+        const data = await drexApi('/downloader/gdrive', { url });
+        const link = drexPick(data, ['downloadUrl', 'download_url', 'url', 'data.downloadUrl']);
+        if (!link) throw new Error('no download link');
+        const name = drexPick(data, ['fileName', 'filename', 'data.fileName']) || 'gdrive.bin';
+        await waSend({
+            document: { url: link },
+            fileName: name,
+            mimetype: 'application/octet-stream',
+            caption: `📦 *${name}*\n📡 api.drextrash.online`,
+        });
+    } catch (e) { reply(`❌ gdrive: ${e.message}`); }
 }
 break;
 
@@ -1085,6 +1400,31 @@ case 'apk': {
 }
 break;
 
+case 'bible': {
+    const ref = String(text || '').trim();
+    try {
+        const data = await drexApi('/fun/bible', ref ? { book: ref } : {});
+        const textOut = drexPick(data, ['verse', 'text', 'data.verse', 'data.text']);
+        const reference = drexPick(data, ['reference', 'data.reference']) || (ref || 'Bible');
+        if (!textOut) throw new Error('empty verse');
+        reply(`📖 *${reference}*\n\n${textOut}`);
+    } catch (e) {
+        console.log(`bible: API Trashcore KO (${e?.message || e}), repli bible-api`);
+        try {
+            const data = await miniJson(`https://bible-api.com/${encodeURIComponent(ref || 'john 3:16')}?translation=kjv`);
+            reply(`📖 *${data.reference}*\n\n${String(data.text || '').trim()}`);
+        } catch (e2) { reply(`❌ bible: ${e2.message}`); }
+    }
+}
+break;
+
+
+
+
+
+
+
+
 case 'gitclone': {
     if (!/github\.com/.test(String(text || ''))) return reply(`❌ Example: ${prefix}gitclone https://github.com/user/repo`);
     try {
@@ -1098,36 +1438,8 @@ case 'gitclone': {
 }
 break;
 
-case 'mediafire': {
-    if (!text) return reply(`❌ Example: ${prefix}mediafire https://mediafire.com/file/...`);
-    try {
-        const html = await miniJson(text, { responseType: 'text', transformResponse: [(d) => d] });
-        const link = /href="(https:\/\/download[^"]+)"/i.exec(String(html))?.[1];
-        if (!link) throw new Error('download link not found');
-        await waSend({ document: { url: link }, fileName: link.split('/').pop() || 'mediafire.bin', mimetype: 'application/octet-stream', caption: '📦 MediaFire' });
-    } catch (e) { reply(`❌ mediafire: ${e.message}`); }
-}
-break;
 
-case 'spotify': {
-    if (!text) return reply(`❌ Example: ${prefix}spotify song name`);
-    try {
-        const video = await miniYtFind(`${text} audio`);
-        const buffer = await miniYtDownload(video.url, 'audio');
-        await rich.sendMessage(from, { audio: buffer, mimetype: 'audio/mp4', fileName: 'spotify.mp3', ptt: false }, { quoted: fakeSystem });
-        reply(`🎧 *${text}*\n${video.title || ''}`);
-    } catch (e) { reply(`❌ spotify: ${e.message}`); }
-}
-break;
 
-case 'bible': {
-    const ref = text || 'john 3:16';
-    try {
-        const data = await miniJson(`https://bible-api.com/${encodeURIComponent(ref)}?translation=kjv`);
-        reply(`📖 *${data.reference}*\n\n${String(data.text || '').trim()}`);
-    } catch (e) { reply(`❌ bible: ${e.message}`); }
-}
-break;
 
 case 'say': {
     if (!text) return reply(`❌ Example: ${prefix}say hello world`);
@@ -1382,8 +1694,20 @@ break;
 // ═══════════════════════════════════════════════════════════════
 case 'joke': {
     try {
-        const data = await miniJson('https://official-joke-api.appspot.com/random_joke');
-        reply(`😂 *Joke*\n\n${data.setup}\n\n${data.punchline}`);
+        // 1) JokeAPI ; 2) official-joke-api en secours.
+        let joke = '';
+        try {
+            const d = await miniJson('https://v2.jokeapi.dev/joke/Any?type=twopart', { timeout: 20000 });
+            if (d && !d.error && d.setup) joke = `${d.setup}\n\n${d.delivery || d.punchline || ''}`.trim();
+        } catch (e1) {
+            console.log(`joke: JokeAPI KO (${e1?.message || e1})`);
+        }
+        if (!joke) {
+            const d = await miniJson('https://official-joke-api.appspot.com/random_joke', { timeout: 20000 });
+            joke = `${d.setup}\n\n${d.punchline}`;
+        }
+        if (!joke) throw new Error('no joke right now');
+        reply(`😂 *Joke*\n\n${joke}`);
     } catch (e) { reply(`❌ joke: ${e.message}`); }
 }
 break;
@@ -1518,14 +1842,32 @@ break;
 case 'iplookup': {
     const ip = String(text || '').trim();
     try {
-        const data = await miniJson(`https://ipapi.co/${ip ? encodeURIComponent(ip) : ''}json/`);
-        if (data.error) throw new Error(data.reason || 'lookup refused');
-        reply([
-            `🌍 *IP:* ${data.ip}`,
-            `📍 ${data.city || '?'}, ${data.region || '?'}, ${data.country_name || '?'}`,
-            `📡 ${data.org || '?'}`,
-            `🕒 ${data.timezone || '?'}`,
-        ].join('\n'));
+        // 1) ipwho.is (sans clé, réponse courte) ; 2) ip-api.com en secours.
+        let out = null;
+        try {
+            const d = await miniJson(`https://ipwho.is/${encodeURIComponent(ip)}`, { timeout: 20000 });
+            if (d && d.success !== false && d.ip) {
+                out = [
+                    `🌍 *IP:* ${d.ip}`,
+                    `📍 ${d.city || '?'}, ${d.region || '?'}, ${d.country || '?'}`,
+                    `📡 ${d.connection?.isp || d.connection?.org || '?'}`,
+                    `🕒 ${d.timezone?.id || '?'}`,
+                ].join('\n');
+            }
+        } catch (e1) {
+            console.log(`iplookup: ipwho.is KO (${e1?.message || e1})`);
+        }
+        if (!out) {
+            const d = await miniJson(`http://ip-api.com/json/${encodeURIComponent(ip)}`, { timeout: 20000 });
+            if (!d || d.status !== 'success') throw new Error(d?.message || 'lookup refused');
+            out = [
+                `🌍 *IP:* ${d.query}`,
+                `📍 ${d.city || '?'}, ${d.regionName || '?'}, ${d.country || '?'}`,
+                `📡 ${d.isp || d.org || '?'}`,
+                `🕒 ${d.timezone || '?'}`,
+            ].join('\n');
+        }
+        reply(out);
     } catch (e) { reply(`❌ iplookup: ${e.message}`); }
 }
 break;
@@ -1565,9 +1907,37 @@ break;
 
 case 'wiki': {
     if (!text) return reply(`❌ Example: ${prefix}wiki Albert Einstein`);
+    const wikiHeaders = {
+        'User-Agent': 'DentsuMiniBot/1.0 (https://github.com/alva-natsu242/dentsu-mini-bot)',
+        'Api-User-Agent': 'DentsuMiniBot/1.0 (https://github.com/alva-natsu242/dentsu-mini-bot)',
+    };
     try {
-        const data = await miniJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(text.replace(/\s+/g, '_'))}`);
-        if (!data.extract) throw new Error('no article found');
+        let data = null;
+        try {
+            data = await miniJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(text.replace(/\s+/g, '_'))}`, { headers: wikiHeaders, timeout: 20000 });
+            if (data?.type === 'disambiguation' || !data?.extract) data = null;
+        } catch (e1) {
+            console.log(`wiki: REST KO (${e1?.message || e1})`);
+        }
+        if (!data) {
+            // Secours : l'API principale, qui accepte une recherche par titre.
+            const d = await miniJson('https://en.wikipedia.org/w/api.php', {
+                headers: wikiHeaders,
+                timeout: 20000,
+                params: {
+                    action: 'query', format: 'json', redirects: 1,
+                    prop: 'extracts', exintro: 1, explaintext: 1,
+                    titles: String(text),
+                },
+            });
+            const page = Object.values(d?.query?.pages || {})[0];
+            if (!page || !page.extract) throw new Error('no article found');
+            data = {
+                title: page.title,
+                extract: page.extract,
+                content_urls: { desktop: { page: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(page.title).replace(/\s+/g, '_'))}` } },
+            };
+        }
         reply(`📚 *${data.title}*\n\n${data.extract.slice(0, 900)}${data.content_urls?.desktop?.page ? `\n\n🔗 ${data.content_urls.desktop.page}` : ''}`);
     } catch (e) { reply(`❌ wiki: ${e.message}`); }
 }
@@ -1588,12 +1958,27 @@ break;
 case 'lyrics': {
     if (!text) return reply(`❌ Example: ${prefix}lyrics artist - title`);
     try {
-        const [artist, title] = String(text).includes('-')
-            ? String(text).split('-').map((v) => v.trim())
-            : ['', String(text)];
-        const data = await miniJson(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`);
-        if (!data.lyrics) throw new Error('lyrics not found');
-        reply(`🎤 *${text}*\n\n${data.lyrics.slice(0, 3000)}`);
+        // 1) lrclib.net (base libre, sans clé) ; 2) lyrics.ovh en secours.
+        let found = '';
+        try {
+            const list = await miniJson(`https://lrclib.net/api/search?q=${encodeURIComponent(text)}`, { timeout: 25000 });
+            const track = (Array.isArray(list) ? list : []).find((t) => t.plainLyrics || t.syncedLyrics);
+            if (track) {
+                found = track.plainLyrics
+                    || String(track.syncedLyrics).replace(/^\[[^\]]*\]\s*/gm, '').replace(/\n{3,}/g, '\n\n');
+            }
+        } catch (e1) {
+            console.log(`lyrics: lrclib KO (${e1?.message || e1})`);
+        }
+        if (!found) {
+            const [artist, title] = String(text).includes('-')
+                ? String(text).split('-').map((v) => v.trim())
+                : ['', String(text)];
+            const data = await miniJson(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`, { timeout: 25000 });
+            found = data.lyrics || '';
+        }
+        if (!found) throw new Error('lyrics not found');
+        reply(`🎤 *${text}*\n\n${found.slice(0, 3000)}`);
     } catch (e) { reply(`❌ lyrics: ${e.message}`); }
 }
 break;
@@ -1645,8 +2030,22 @@ case 'translate': {
     const target = /^[a-z]{2}$/i.test(maybeLang) ? maybeLang.toLowerCase() : 'en';
     const content = /^[a-z]{2}$/i.test(maybeLang) ? rest.join(' ') : raw;
     try {
-        const data = await miniJson(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${target}&dt=t&q=${encodeURIComponent(content)}`);
-        const translated = (data?.[0] || []).map((part) => part?.[0] || '').join('');
+        // 1) Google (gtx) ; 2) MyMemory, qui exige une langue source :
+        //    on devine « fr » vers l'anglais et « en » pour le reste.
+        let translated = '';
+        try {
+            const data = await miniJson(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${target}&dt=t&q=${encodeURIComponent(content)}`, { timeout: 20000 });
+            translated = (data?.[0] || []).map((part) => part?.[0] || '').join('');
+        } catch (e1) {
+            console.log(`translate: Google KO (${e1?.message || e1})`);
+        }
+        if (!translated) {
+            const source = target === 'en' ? 'fr' : 'en';
+            const data = await miniJson(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(content)}&langpair=${source}|${target}`, { timeout: 25000 });
+            const out = data?.responseData?.translatedText || '';
+            if (!out || /INVALID|MYMEMORY WARNING/i.test(out)) throw new Error('translation service is busy');
+            translated = out;
+        }
         reply(`🌍 *${target.toUpperCase()}*\n\n${translated || content}`);
     } catch (e) { reply(`❌ translate: ${e.message}`); }
 }

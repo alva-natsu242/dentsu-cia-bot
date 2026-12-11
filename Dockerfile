@@ -5,8 +5,16 @@
 FROM node:20-slim
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+    && apt-get install -y --no-install-recommends ffmpeg python3 ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
+
+# Moteur YouTube de secours : yt-dlp (version épinglée, cohérente avec
+# lib/ytdlp.js). S'il manquait, le module le retéléchargerait dans son cache ;
+# @distube/ytdl-core reste le dernier recours.
+ARG YTDLP_VERSION=2026.12.06
+RUN (curl -fsSL "https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/yt-dlp" \
+      -o /usr/local/bin/yt-dlp && chmod +x /usr/local/bin/yt-dlp) \
+    || echo "yt-dlp non installé à la construction — téléchargé au premier usage"
 
 WORKDIR /app
 

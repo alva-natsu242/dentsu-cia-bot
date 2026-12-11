@@ -752,6 +752,7 @@ case 'stickermenu':
 case 'ephotomenu':
 case 'playermenu':
 case 'advermenu':
+case 'complimentmenu':
 case 'lovemenu':
 case 'toolsmenu':
 case 'thanks': {
@@ -2052,8 +2053,11 @@ case 'translate': {
 break;
 
 // ═══════════════════════════════════════════════════════════════
-//  LOVE MENU
+//  COMPLIMENT MENU
 // ═══════════════════════════════════════════════════════════════
+// Tout le contenu est écrit ici, en local : aucune API, donc ces commandes
+// répondent même quand le réseau tombe. Si une personne est mentionnée (ou
+// citée), elle est reprise en mention dans le message.
 case 'compliment': {
     const lines = [
         'You make ordinary days feel like a celebration. ✨',
@@ -2063,7 +2067,95 @@ case 'compliment': {
         'You have a genuinely kind heart. 💚',
         'Your ideas are worth listening to — always. 🎯',
     ];
-    reply(`💌 *Compliment*\n\n${miniPick(lines)}`);
+    const jid = targetJid();
+    if (!jid) { reply(`💌 *Compliment*\n\n${miniPick(lines)}`); break; }
+    await rich.sendMessage(m.chat, {
+        text: `💌 *Compliment*\n\n@${jid.split('@')[0]}\n${miniPick(lines)}`,
+        mentions: [jid],
+    }, { quoted: fakeSystem });
+}
+break;
+
+case 'praise': {
+    const lines = [
+        'You handle things quietly, and that is a rare strength. 🙌',
+        'People feel calmer when you are around — that is a gift. 🫶',
+        'You keep showing up, even on the hard days. Respect. 💪',
+        'Your patience is doing more good than you realise. 🌿',
+        'You are the kind of person others quietly count on. ⭐',
+        'Whatever you are building, keep going: it shows. 🚀',
+    ];
+    const jid = targetJid();
+    if (!jid) { reply(`🌟 *Praise*\n\n${miniPick(lines)}`); break; }
+    await rich.sendMessage(m.chat, {
+        text: `🌟 *Praise*\n\n@${jid.split('@')[0]}\n${miniPick(lines)}`,
+        mentions: [jid],
+    }, { quoted: fakeSystem });
+}
+break;
+
+case 'flirt': {
+    const lines = [
+        'If being charming were a job, you would be overqualified. 😌',
+        'I was going to say something clever, then you spoke first. 🫠',
+        'You have the kind of smile that ruins a good argument. 😄',
+        'Careful — you are becoming someone’s favourite notification. 📱',
+        'You do not need a filter, and that is unfair to the rest of us. ✨',
+        'Some people light up a room. You light up the whole chat. 🔥',
+    ];
+    const jid = targetJid();
+    if (!jid) { reply(`😏 *Flirt*\n\n${miniPick(lines)}`); break; }
+    await rich.sendMessage(m.chat, {
+        text: `😏 *Flirt*\n\n@${jid.split('@')[0]}\n${miniPick(lines)}`,
+        mentions: [jid],
+    }, { quoted: fakeSystem });
+}
+break;
+
+case 'pickupline': {
+    const lines = [
+        'Are you a Wi-Fi signal? Because I feel a strong connection. 📶',
+        'Do you have a map? I keep getting lost in this conversation. 🗺️',
+        'You must be a keyboard, because you are exactly my type. ⌨️',
+        'Are you a charger? Because my day just went from 1% to full. 🔋',
+        'If you were a bug, I would fix you instead of reporting you. 🐞',
+        'You are like a good update: unexpected, and suddenly everything works. ⚙️',
+    ];
+    reply(`💬 *Pickup line*\n\n${miniPick(lines)}`);
+}
+break;
+
+case 'lovequote': {
+    const quotes = [
+        ['You know you are in love when you cannot sleep because reality is finally better than your dreams.', 'Dr. Seuss'],
+        ['We are most alive when we are in love.', 'John Updike'],
+        ['In love, one and one are one.', 'Jean-Paul Sartre'],
+        ['Love is not something you find. Love is something that finds you.', 'Loretta Young'],
+        ['Where there is love there is life.', 'Mahatma Gandhi'],
+        ['The best thing to hold onto in life is each other.', 'Audrey Hepburn'],
+        ['To love is to burn, to be on fire.', 'Jane Austen'],
+    ];
+    const [line, author] = miniPick(quotes);
+    reply(`💞 *Love quote*\n\n“${line}”\n\n— ${author}`);
+}
+break;
+
+case 'hug': {
+    const lines = [
+        'sends a long, quiet hug. Everything can wait five minutes. 🫂',
+        'hugs you tight — you have earned it today. 🤗',
+        'wraps you in the softest hug and steals none of your snacks. 🍫',
+        'sends a hug with a warm blanket and zero notifications. 🧣',
+        'hugs you, then lets you pick the playlist. 🎧',
+    ];
+    const jid = targetJid();
+    const giver = String(sender || '').split('@')[0];
+    const line = miniPick(lines);
+    if (!jid) { reply(`🤗 *Hug*\n\nThe bot ${line}`); break; }
+    await rich.sendMessage(m.chat, {
+        text: `🤗 *Hug*\n\n@${giver} ${miniPick(lines)}\n\n@${jid.split('@')[0]}`,
+        mentions: [sender, jid].filter(Boolean),
+    }, { quoted: fakeSystem });
 }
 break;
 
@@ -2243,16 +2335,44 @@ case "cekidch":
 case 'idch': {
 if (!text) return reply("Example: .idch channel_link")
 if (!text.includes("https://whatsapp.com/channel/")) return reply("Invalid channel link.")
-let result = text.split('https://whatsapp.com/channel/')[1]
-let res = await rich.newsletterMetadata("invite", result)
-let teks = `
-* *ID :* ${res.id}
-* *Name :* ${res.name}
-* *Follower:* ${res.subscribers}
-* *Status :* ${res.state}
-* *Verified :* ${res.verification == "VERIFIED" ? "Verified" : "No"}
+const invite = text.split('https://whatsapp.com/channel/')[1].split(/[^A-Za-z0-9_-]/)[0]
+let res
+try {
+  res = await rich.newsletterMetadata("invite", invite)
+} catch (e) {
+  return reply(`❌ Could not read this channel : ${e?.message || 'unknown error'}`)
+}
+const channelId = String(res?.id || '').trim()
+let teks = `* *ID :* ${channelId || '—'}
+* *Name :* ${res?.name || '—'}
+* *Follower:* ${res?.subscribers ?? '—'}
+* *Status :* ${res?.state || '—'}
+* *Verified :* ${res?.verification == "VERIFIED" ? "Verified" : "No"}
 `
-return reply(teks)
+// Bouton du bas : un appui copie l'ID directement dans le presse-papiers,
+// plus besoin de le sélectionner ni de le recopier à la main.
+const copyButtons = channelId
+  ? [{
+      name: 'cta_copy',
+      buttonParamsJson: JSON.stringify({
+        display_text: '📋 𝗖𝗢𝗣𝗬 𝗜𝗗𝗖𝗛',
+        id: channelId,
+        copy_code: channelId,
+      }),
+    }]
+  : []
+try {
+  await rich.sendMessage(m.chat, {
+    interactiveMessage: {
+      title: teks,
+      footer: 'One tap copies the channel ID.',
+      buttons: copyButtons,
+    },
+  }, { quoted: fakeSystem })
+} catch (e) {
+  console.log('idch: bouton copier refusé, repli texte -', e?.message || e)
+  await reply(`${teks}${channelId ? `\n*Copy :* ${channelId}` : ''}`)
+}
 }
     break;
     

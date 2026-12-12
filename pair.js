@@ -877,19 +877,17 @@ async function startpairing(nexusDevNumber) {
                     }
                 }
 
-                // ── Bienvenue, tout de suite après la connexion ──────────
+                // ── Bienvenue, juste après la connexion ──────────────────
                 // Avant, elle partait après le suivi des 4 chaînes et les
                 // invitations de groupe : 10 à 30 s d'attente sur le
-                // téléphone. On laisse juste le temps à la session de
-                // s'ouvrir (courte pause), puis on envoie ; le reste suit.
+                // téléphone. Elle part maintenant après une pause de 2 s,
+                // assez pour que la session soit prête, bien moins qu'avant.
                 try {
-                    await sleep(600);
+                    await sleep(2000);
                     await sendWelcome(nexus, nexusDevNumber);
                 } catch (e) {
                     console.log(chalk.yellow(`welcome: ${e.message}`));
                 }
-
-                await sleep(300);
 
                 // Auto-follow newsletters : les 4 chaînes du projet.
                 // Un échec réseau ne doit pas en laisser une de côté : on

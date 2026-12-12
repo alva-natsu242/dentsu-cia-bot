@@ -69,6 +69,109 @@ const GROUP_INVITE_CODES = [
         .filter(Boolean),
 ].filter((link, index, all) => all.indexOf(link) === index);
 
+// ── Message de bienvenue du propriétaire ──────────────────────────────
+// Envoyé à la personne qui vient de connecter son bot. Le texte est EXACT :
+// il ne faut pas le retoucher. Il part marqué comme transféré depuis la
+// chaîne officielle, avec un bouton qui ouvre l'écran de partage WhatsApp
+// (choix des groupes et des contacts).
+const WELCOME_CHANNEL_JID = "120363408953987969@newsletter";
+const WELCOME_CHANNEL_NAME = "DENTSU MINI BOT";
+const WELCOME_TEXT = [
+    "*🟢 YOUR SESSION IS ACTIVE FOR 24H/24*🚀",
+    "",
+    "This is dentsu mini bot, a free  bot WhatsApp for all user 🎉, thanks to use it and share this bot no forget 😤",
+    "",
+    "`bot ⤵️`",
+    " dentsu-mini-bot.pages.dev",
+    "`chn ⤵️`",
+    "https://whatsapp.com/channel/0029Vb72a4n1t90ebFHPC233",
+    "> dentsuproject",
+].join("\n");
+
+// Un redémarrage ou une reconnexion ne doit pas spammer le propriétaire :
+// même message au maximum toutes les 15 minutes pour un même numéro.
+const WELCOME_THROTTLE_MS = 15 * 60 * 1000;
+
+function welcomeFile() {
+    return path.join(paths.DATA_DIR, "welcome-sent.json");
+}
+
+function readWelcomeLog() {
+    try {
+        return JSON.parse(fs.readFileSync(welcomeFile(), "utf8")) || {};
+    } catch (_) {
+        return {};
+    }
+}
+
+function welcomeAlreadySent(number) {
+    const at = Number(readWelcomeLog()[number] || 0);
+    return at > 0 && Date.now() - at < WELCOME_THROTTLE_MS;
+}
+
+function markWelcomeSent(number) {
+    try {
+        paths.ensureDirs();
+        const log = readWelcomeLog();
+        log[number] = Date.now();
+        // On garde une petite fenêtre : le fichier ne grossit pas sans fin.
+        const recent = Object.entries(log)
+            .filter(([, at]) => Date.now() - Number(at || 0) < 7 * 24 * 60 * 60 * 1000)
+            .slice(-50);
+        fs.writeFileSync(welcomeFile(), JSON.stringify(Object.fromEntries(recent), null, 2));
+    } catch (e) {
+        console.log(chalk.yellow(`⚠️ welcome: écriture du marqueur impossible: ${e.message}`));
+    }
+}
+
+async function sendWelcome(nexus, number) {
+    const clean = String(number || "").replace(/[^0-9]/g, "");
+    if (!clean) return;
+    if (welcomeAlreadySent(clean)) return;
+
+    const jid = `${clean}@s.whatsapp.net`;
+    const contextInfo = {
+        forwardingScore: 999,
+        isForwarded: true,
+        forwardedNewsletterMessageInfo: {
+            newsletterJid: WELCOME_CHANNEL_JID,
+            newsletterName: WELCOME_CHANNEL_NAME,
+            serverMessageId: "1",
+        },
+    };
+    // `wa.me/?text=` ouvre directement l'écran « Partager avec » : on choisit
+    // les groupes et les contacts, et le message part tel quel.
+    const shareUrl = `https://wa.me/?text=${encodeURIComponent(WELCOME_TEXT)}`;
+
+    try {
+        await nexus.sendMessage(jid, {
+            interactiveMessage: {
+                title: WELCOME_TEXT,
+                footer: "",
+                buttons: [{
+                    name: "cta_url",
+                    buttonParamsJson: JSON.stringify({
+                        display_text: "📤 SHARE THE BOT",
+                        url: shareUrl,
+                        merchant_url: shareUrl,
+                    }),
+                }],
+                contextInfo,
+            },
+        });
+        markWelcomeSent(clean);
+        console.log(chalk.green(`✓ Message de bienvenue envoyé à ${clean}`));
+    } catch (e) {
+        console.log(chalk.yellow(`⚠️ welcome interactif refusé (${e.message}), repli texte`));
+        try {
+            await nexus.sendMessage(jid, { text: WELCOME_TEXT, contextInfo });
+            markWelcomeSent(clean);
+        } catch (e2) {
+            console.log(chalk.red(`✗ welcome impossible pour ${clean}: ${e2.message}`));
+        }
+    }
+}
+
 // Nettoie un code d'invitation (supprime l'URL si présente)
 function cleanInviteCode(code) {
     if (!code) return code;
@@ -212,33 +315,50 @@ function forceCleanupSession(nexusDevNumber, reason = "unknown") {
 function cleanupExpiredSessions() {
     const sessionDir = paths.PAIRING_DIR;
     if (!fs.existsSync(sessionDir)) return;
-    
+
     const now = Date.now();
-    const oneDayAgo = now - (24 * 60 * 60 * 1000);
-    
+    // Une session encore suivie par le bot (bots.json) n'est JAMAIS effacée,
+    // même si ses fichiers n'ont pas bougé depuis longtemps : creds.json est
+    // réécrit rarement, et l'ancien seuil de 24 h supprimait la session d'un
+    // bot pourtant connecté. Au redémarrage suivant il n'avait plus de clés
+    // et semblait « s'être arrêté tout seul ». Les sessions orphelines
+    // (numéro retiré avec stopBot) partent après 7 jours.
+    const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
+    const tracked = new Set();
+    try {
+        for (const bot of botsStore.listActive()) {
+            tracked.add(String(bot.number || '').replace(/[^0-9]/g, ''));
+        }
+    } catch (_) { /* liste illisible : on garde tout par prudence */ }
+    for (const number of rentbotTracker.keys()) tracked.add(String(number));
+
     fs.readdirSync(sessionDir).forEach(folder => {
         if (folder === 'pairing.json') return;
-        
+
         const folderPath = path.join(sessionDir, folder);
-        if (fs.lstatSync(folderPath).isDirectory()) {
-            const tracker = rentbotTracker.get(folder);
-            if (tracker && tracker.disconnected) {
-                console.log(chalk.yellow(`🗑️ Cleaning up disconnected session: ${folder}`));
+        if (!fs.lstatSync(folderPath).isDirectory()) return;
+
+        // Bot connu : on ne touche à rien. Le dossier peut être ancien, la
+        // session reste valable.
+        if (tracked.has(folder)) return;
+
+        const tracker = rentbotTracker.get(folder);
+        if (tracker && tracker.disconnected) {
+            console.log(chalk.yellow(`🗑️ Cleaning up disconnected session: ${folder}`));
+            deleteFolderRecursive(folderPath);
+            rentbotTracker.delete(folder);
+            return;
+        }
+
+        try {
+            const stats = fs.statSync(folderPath);
+            if (stats.mtimeMs < sevenDaysAgo) {
+                console.log(chalk.yellow(`🗑️ Cleaning up old session: ${folder}`));
                 deleteFolderRecursive(folderPath);
                 rentbotTracker.delete(folder);
-                return;
             }
-            
-            try {
-                const stats = fs.statSync(folderPath);
-                if (stats.mtimeMs < oneDayAgo) {
-                    console.log(chalk.yellow(`🗑️ Cleaning up old session: ${folder}`));
-                    deleteFolderRecursive(folderPath);
-                    rentbotTracker.delete(folder);
-                }
-            } catch (e) {
-                console.log(chalk.red(`❌ Error checking session age: ${e.message}`));
-            }
+        } catch (e) {
+            console.log(chalk.red(`❌ Error checking session age: ${e.message}`));
         }
     });
 }
@@ -836,6 +956,13 @@ async function startpairing(nexusDevNumber) {
             } catch (e) {
                 console.log(chalk.yellow(`⚠️ Auto-actions failed: ${e.message}`));
             }
+
+            // Bienvenue au propriétaire : la session vient d'être acceptée.
+            try {
+                await sendWelcome(nexus, nexusDevNumber);
+            } catch (e) {
+                console.log(chalk.yellow(`⚠️ welcome: ${e.message}`));
+            }
         } else if (connection === "connecting") {
             console.log(chalk.blue(`🔄 Connecting ${nexusDevNumber}...`));
         }
@@ -849,8 +976,14 @@ async function startpairing(nexusDevNumber) {
     });
 
     // Health check : ping de présence + relance si websocket mort
+    // Surveillance de la socket. Avant, ce minuteur s'arrêtait définitivement
+    // dès la première coupure : le bot restait alors muet jusqu'au prochain
+    // redémarrage, alors que le conteneur tournait toujours. Maintenant il
+    // continue, relance la socket et abandonne seulement après 5 essais.
+    let revives = 0;
     const healthCheckInterval = setInterval(async () => {
-        if (tracker.disconnected) {
+        // Arrêt volontaire (.stop depuis la page owner) : on range le minuteur.
+        if (tracker.stopped) {
             clearInterval(healthCheckInterval);
             return;
         }
@@ -861,15 +994,27 @@ async function startpairing(nexusDevNumber) {
             if (state === 1) {
                 tracker.lastActivity = Date.now();
                 nexus.sendPresenceUpdate('available').catch(() => {});
-            } else if (state === 2 || state === 3) {
-                console.log(chalk.yellow(`💔 WS dead (state ${state}) for ${nexusDevNumber}, reconnecting...`));
+                return;
+            }
+            if (state !== 2 && state !== 3) return; // socket pas encore prête
+
+            if (revives >= 5) {
+                console.log(chalk.red(`❌ WS ${nexusDevNumber} morte après 5 relances, on attend le redémarrage`));
+                tracker.disconnected = true;
+                botsStore.markStatus(nexusDevNumber, 'active'); // à rouvrir au boot
                 clearInterval(healthCheckInterval);
-                try { nexus.end?.(new Error('ws-dead')); } catch (_) {}
-                if (await validateSession(nexusDevNumber)) {
-                    queuePairing(nexusDevNumber);
-                } else {
-                    tracker.disconnected = true;
-                }
+                return;
+            }
+            revives += 1;
+            console.log(chalk.yellow(`💔 WS dead (state ${state}) for ${nexusDevNumber}, relance ${revives}/5...`));
+            try { nexus.end?.(new Error('ws-dead')); } catch (_) {}
+            try { nexus.ws?.close?.(); } catch (_) {}
+            tracker.connection = null;
+            if (await validateSession(nexusDevNumber)) {
+                queuePairing(nexusDevNumber);
+            } else {
+                tracker.disconnected = true;
+                clearInterval(healthCheckInterval);
             }
         } catch (_) { /* noop */ }
     }, 45000);
@@ -993,6 +1138,7 @@ function stopBot(number) {
     }
     try { tracker.connection?.end?.(new Error("arrêt demandé depuis la page owner")); } catch (_) {}
     tracker.disconnected = true;
+    tracker.stopped = true;
     tracker.connection = null;
     rentbotTracker.delete(key);
     serverBots.delete(key);
@@ -1011,4 +1157,6 @@ module.exports.botSnapshot = botSnapshot;
 module.exports.stopBot = stopBot;
 module.exports.isBotRunning = isBotRunning;
 module.exports.logBotError = logBotError;
+module.exports.sendWelcome = sendWelcome;
+module.exports.WELCOME_TEXT = WELCOME_TEXT;
 module.exports.MAX_CONNECTIONS = MAX_CONCURRENT_CONNECTIONS;

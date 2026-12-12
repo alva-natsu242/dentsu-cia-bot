@@ -58,6 +58,7 @@ const hangmanVisual = [
     "💀 Game Over!" // 0 attempts left
 ];
 const { getSetting, setSetting } = require("./Settings.js")
+const { t, LANGS, LANGUAGE_LABELS, LANGUAGE_CONFIRM, currentLang } = require("./lib/i18n.js")
 const payloadGuard = require("./lib/payload-guard.js")
 const groupCache = new Map(); // Cache group metadata
 
@@ -214,7 +215,8 @@ const waSend = (content, options = {}) => rich.sendMessage(from, content, { quot
 // Réponse « à copier » : le texte part avec un bouton cta_copy en bas. Un
 // appui met la valeur dans le presse-papiers, sans avoir à la sélectionner.
 // Si WhatsApp refuse le message interactif, on renvoie le texte simple.
-async function sendCopyable(body, value, { label = '📋 COPY', footer } = {}) {
+async function sendCopyable(body, value, { label, footer } = {}) {
+    label = label || t('copy');
     const text = String(body || '').trim();
     const copy = String(value || '').trim();
     const byline = footer === undefined ? require('./lib/menuButtons').FOOTER : footer;
@@ -286,8 +288,8 @@ async function sendMenuParts({ rich, from, quoted, text, buttons, image, fallbac
     }
 }
 const needAdmin = () => {
-  if (!m.isGroup) { reply('❌ This command only works in groups.'); return false; }
-  if (!isAdmins && !isOwner && !isBotNumber) { reply('🩸 You must be a *group admin* to use this command.'); return false; }
+  if (!m.isGroup) { reply(t('onlyGroup')); return false; }
+  if (!isAdmins && !isOwner && !isBotNumber) { reply(t('needAdmin')); return false; }
   return true;
 };
 const ctxInfo = () => m.message?.extendedTextMessage?.contextInfo || m.message?.imageMessage?.contextInfo || m.message?.videoMessage?.contextInfo || {};
@@ -914,7 +916,7 @@ case 'reject': {
     if (!needAdmin()) return;
     try {
         const requests = await rich.groupRequestParticipantsList(from);
-        if (!requests?.length) return reply('✅ No pending requests.');
+        if (!requests?.length) return reply(t('noPending'));
         const target = targetJid() || requests[0].jid;
         await rich.groupRequestParticipantsUpdate(from, [target], command === 'approve' ? 'approve' : 'reject');
         reply(`✅ *${command}* : @${String(target).split('@')[0]}`);
@@ -929,10 +931,13 @@ case 'rejectall': {
     if (!needAdmin()) return;
     try {
         const requests = await rich.groupRequestParticipantsList(from);
-        if (!requests?.length) return reply('✅ No pending requests.');
+        if (!requests?.length) return reply(t('noPending'));
         const action = command.startsWith('app') ? 'approve' : 'reject';
-        await rich.groupRequestParticipantsUpdate(from, requests.map((r) => r.jid), action);
-        reply(`✅ ${requests.length} request(s): *${action}*.`);
+        await rich.groupParticipantsUpdate(from, requests.map((r) => r.jid), action).catch(async () => {
+            // Certaines versions de Baileys n'ont que l'appel dédié aux demandes.
+            await rich.groupRequestParticipantsUpdate(from, requests.map((r) => r.jid), action);
+        });
+        reply(t('requestsDone', { n: requests.length, action }));
     } catch (e) { reply(`❌ ${command}: ${e.message}`); }
 }
 break;
@@ -943,7 +948,7 @@ case 'block':
 case 'unblock': {
     if (!guardOwner()) return;
     const target = targetJid();
-    if (!target) return reply(`❌ Mention or reply to the target.\nFormat: ${prefix}${command} 242xxxxxxx`);
+    if (!target) return reply(`${t('mentionTarget')}\nFormat: ${prefix}${command} 242xxxxxxx`);
     const mode = command === 'ban' || command === 'block' ? 'block' : 'unblock';
     try {
         await rich.updateBlockStatus(target, mode);
@@ -955,7 +960,7 @@ break;
 case 'setpp': {
     if (!guardOwner()) return;
     const msg = quotedMsg();
-    if (!msg?.imageMessage) return reply('❌ Reply to an image with .setpp');
+    if (!msg?.imageMessage) return reply(t('replyImage'));
     try {
         const { downloadMediaMessage } = require('./lib/baileys').loadBaileysSync();
         const buffer = await downloadMediaMessage({ key: m.key, message: msg }, 'buffer', {});
@@ -1095,8 +1100,12 @@ case 'creategroup': {
 }
 break;
 
+// `.kickall`   : retire les membres UN PAR UN (petit délai entre chaque).
+// `.purge` / `.kickall2` : retire tout le monde d'un seul coup (un seul appel).
+// Les admins et le bot lui-même ne sont jamais touchés.
 case 'kickall':
-case 'kickall2': {
+case 'kickall2':
+case 'purge': {
     if (!needAdmin()) return;
     const meta = await groupMeta();
     if (!meta) return;
@@ -1104,11 +1113,32 @@ case 'kickall2': {
     const targets = meta.participants
         .filter((p) => String(p.id).replace(/\D/g, '') !== me && !p.admin)
         .map((p) => p.id);
-    if (!targets.length) return reply('✅ Nothing to remove.');
-    try {
-        await rich.groupParticipantsUpdate(from, targets, 'remove');
-        reply(`✅ ${targets.length} member(s) removed.`);
-    } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+    if (!targets.length) return reply(t('kickNone'));
+
+    const oneByOne = command === 'kickall';
+    if (!oneByOne) {
+        try {
+            await rich.groupParticipantsUpdate(from, targets, 'remove');
+            reply(t('kickAll', { n: targets.length }));
+        } catch (e) { reply(`❌ ${command}: ${e.message}`); }
+        break;
+    }
+
+    // Un par un : WhatsApp limite les suppressions groupées, et un échec sur
+    // un membre ne doit pas annuler les autres.
+    let done = 0;
+    let failed = 0;
+    for (const jid of targets) {
+        try {
+            await rich.groupParticipantsUpdate(from, [jid], 'remove');
+            done += 1;
+        } catch (e) {
+            failed += 1;
+            console.log(`kickall: ${jid} non retiré - ${e?.message || e}`);
+        }
+        await new Promise((r) => setTimeout(r, 1200));
+    }
+    reply(t('kickOneByOne', { done, failed }));
 }
 break;
 
@@ -1851,13 +1881,27 @@ case 'auto-react': {
 }
 break;
 
+// `.lang` : langue des réponses courantes du bot.
+//   en (défaut) · fr · es · lin (lingala)
+// Les noms de commandes et les menus gardent leur forme : seule la langue
+// des messages change.
 case 'lang': {
     const value = String(args[0] || '').toLowerCase();
-    if (!['en', 'fr'].includes(value)) {
-        return reply(`🌍 Language: *${getSetting('bot', 'lang', 'en')}*\nUsage: ${prefix}lang en|fr`);
+    if (!LANGS.includes(value)) {
+        const current = currentLang();
+        return reply([
+            `🌍 *Language / Langue / Idioma / Lokota*`,
+            `• en — English (default)`,
+            `• fr — Français`,
+            `• es — Español`,
+            `• lin — Lingála`,
+            '',
+            t('langCurrent', { lang: LANGUAGE_LABELS[current] || current }),
+            `Usage: ${prefix}lang en|fr|es|lin`,
+        ].join('\n'));
     }
     setSetting('bot', 'lang', value);
-    reply(value === 'fr' ? '🇫🇷 Langue réglée sur le français.' : '🇬🇧 Language set to English.');
+    reply(LANGUAGE_CONFIRM[value]);
 }
 break;
 

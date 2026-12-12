@@ -38,7 +38,7 @@ plus encore.
 | **Médias** | stickers (image, vidéo, texte), conversions, miniatures, logos |
 | **Téléchargements** | audio et vidéo depuis les plateformes courantes |
 | **Outils** | photos IA, traductions, informations, utilitaires quotidiens |
-| **Connexion** | jumelage par code, multi-sessions, reconnexion automatique |
+| **Connexion** | jumelage par code, multi-sessions, reconnexion automatique, message de bienvenue |
 | **Menu** | photo unique, en-tête fixe, liste des menus, boutons WEBSITE et BACK |
 
 La liste exacte des commandes s'affiche dans le menu du bot : elle se met à
@@ -54,6 +54,24 @@ jour sans redéploiement.
   👤 OWNER, ⤵️ BACK.
 - Footer discret sur chaque carte : `𝗯𝘆 𝗻𝗮𝘁𝘀𝘂 𝘁𝗲𝗰𝗵/𝗮𝗹𝘃𝗮'𝘀𝗱𝗲𝘃`.
 - Le bouton WEBSITE pointe vers <https://dentsu-mini-bot.pages.dev>.
+
+### Bienvenue après jumelage
+
+Dès que la session est acceptée, le propriétaire reçoit une fois le message de
+bienvenue (texte fixe), marqué comme transféré depuis la chaîne officielle et
+avec un bouton `📤 SHARE THE BOT` qui ouvre l'écran de partage WhatsApp
+(groupes et contacts). Un même numéro ne le reçoit pas plus d'une fois toutes
+les 15 minutes.
+
+### Commandes de groupe ajoutées
+
+| Commande | Effet |
+|---|---|
+| `.kickall` | retire les membres **un par un** (1,2 s d'écart), admins épargnés |
+| `.purge` / `.kickall2` | retire tous les membres **d'un seul coup** |
+| `.approuveall` / `.approveall` | accepte toutes les demandes d'adhésion en attente |
+| `.rejectall` | refuse toutes les demandes en attente |
+| `.lang en\|fr\|es\|lin` | langue des réponses (défaut : `en`) |
 
 ### Bouton de copie
 
@@ -172,6 +190,19 @@ build à régler.
    <https://dentsu-mini-bot.pages.dev> est communiqué aux utilisateurs.
 
 Healthcheck : `GET /healthz` (300 s de marge au premier démarrage).
+
+### Pourquoi le bot semblait s'arrêter seul
+
+Deux bugs corrigés dans `pair.js` :
+
+1. Le nettoyage horaire supprimait toute session dont le dossier datait de plus
+   de 24 h — y compris celle d'un bot **connecté** (`creds.json` est réécrit
+   rarement). Au redémarrage suivant, plus de clés : le bot paraissait
+   « arrêté tout seul ». Les sessions des numéros suivis ne sont plus jamais
+   supprimées ; les orphelines partent après 7 jours.
+2. La surveillance de la socket s'arrêtait **définitivement** dès la première
+   coupure. Elle continue maintenant, relance la socket et n'abandonne qu'après
+   5 essais, en laissant le numéro en reconnexion au prochain démarrage.
 
 ```sh
 ./scripts/check-railway.sh https://<adresse-du-service>

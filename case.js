@@ -2011,8 +2011,10 @@ break;
 case 'wiki': {
     if (!text) return reply(`❌ Example: ${prefix}wiki Albert Einstein`);
     const wikiHeaders = {
-        'User-Agent': 'DentsuMiniBot/1.0 (https://github.com/alva-natsu242/dentsu-mini-bot)',
-        'Api-User-Agent': 'DentsuMiniBot/1.0 (https://github.com/alva-natsu242/dentsu-mini-bot)',
+        // En-tête exigé par l'API Wikipédia. Il pointe sur le site public du
+        // bot, jamais sur le dépôt : le dépôt n'apparaît nulle part.
+        'User-Agent': 'DentsuMiniBot/1.0 (https://dentsu-mini-bot.pages.dev)',
+        'Api-User-Agent': 'DentsuMiniBot/1.0 (https://dentsu-mini-bot.pages.dev)',
     };
     try {
         let data = null;

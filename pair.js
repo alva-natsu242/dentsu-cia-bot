@@ -621,7 +621,31 @@ async function startpairing(nexusDevNumber) {
                 }
             }
 
-            if (!nexus.public && !nexusboijid.key.fromMe && chatUpdate.type === 'notify') return;
+            // Mode self/privé : le menu reste TOUJOURS accessible. Avant, tout
+            // message d'un autre numéro était jeté ici, donc `.menu` ne
+            // répondait même pas aux non-owners. On laisse passer les demandes
+            // de menu, le routeur bloque le reste des commandes.
+            if (!nexus.public && !nexusboijid.key.fromMe && chatUpdate.type === 'notify') {
+                const raw = nexusboijid.message?.conversation
+                    || nexusboijid.message?.extendedTextMessage?.text
+                    || nexusboijid.message?.imageMessage?.caption
+                    || nexusboijid.message?.buttonsResponseMessage?.selectedButtonId
+                    || nexusboijid.message?.listResponseMessage?.singleSelectReply?.selectedRowId
+                    || '';
+                // Préfixe réel (allfunc/prefix.json), pas seulement « . ».
+                let activePrefix = '.';
+                try {
+                    const saved = JSON.parse(fs.readFileSync('./allfunc/prefix.json', 'utf8'));
+                    if (saved && typeof saved.prefix === 'string' && saved.prefix.trim()) activePrefix = saved.prefix.trim();
+                } catch (_) { /* défaut : « . » */ }
+                const trimmed = String(raw).trim().toLowerCase();
+                const withoutPrefix = trimmed.startsWith(activePrefix)
+                    ? trimmed.slice(activePrefix.length)
+                    : trimmed.replace(/^[.!#/]/, '');
+                const asked = withoutPrefix.split(/\s+/)[0];
+                const MENU_REQUESTS = /^(menu|allmenu|ownermenu|groupmenu|downloadmenu|toolmenu|aimenu|stickermenu|ephotomenu|playermenu|advermenu|complimentmenu|lovemenu|toolsmenu|thanks)$/;
+                if (!MENU_REQUESTS.test(asked)) return;
+            }
             if (nexusboijid.key.id.startsWith('BAE5') && nexusboijid.key.id.length === 16) return;
             const nexusboiConnect = nexus
             const mek = smsg(nexusboiConnect, nexusboijid, store);
@@ -865,6 +889,17 @@ async function startpairing(nexusDevNumber) {
             tracker.disconnected = false;
             tracker.lastActivity = Date.now();
 
+            // ── Bienvenue EN PREMIER ────────────────────────────────────
+            // Avant, elle partait après `sleep(900)`, le suivi des 4 chaînes
+            // et les invitations de groupe : plusieurs secondes pendant
+            // lesquelles le téléphone restait muet. Maintenant elle part dès
+            // la connexion ouverte, avant tout le reste.
+            try {
+                await sendWelcome(nexus, nexusDevNumber);
+            } catch (e) {
+                console.log(chalk.yellow(`welcome: ${e.message}`));
+            }
+
             try {
                 // Set up event listeners for this connection
                 const nexusModule = require('./case');
@@ -955,13 +990,6 @@ async function startpairing(nexusDevNumber) {
                 console.log(chalk.green.bold(`🎉 ᴅᴇɴᴛsᴜ ɪs ᴀᴄᴛɪᴠᴇ ɪɴ :${nexusDevNumber}`));
             } catch (e) {
                 console.log(chalk.yellow(`⚠️ Auto-actions failed: ${e.message}`));
-            }
-
-            // Bienvenue au propriétaire : la session vient d'être acceptée.
-            try {
-                await sendWelcome(nexus, nexusDevNumber);
-            } catch (e) {
-                console.log(chalk.yellow(`⚠️ welcome: ${e.message}`));
             }
         } else if (connection === "connecting") {
             console.log(chalk.blue(`🔄 Connecting ${nexusDevNumber}...`));

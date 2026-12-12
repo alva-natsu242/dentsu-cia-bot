@@ -753,10 +753,50 @@ async function doneress () {
 //============================================
 
 
-// ACCÈS AU BOT : seuls le numéro jumelé, les owners (.addown) et les
-// premiums (.addprem) passent. Tout numéro inconnu reçoit le message unique.
-if (isCmd && command && !canUseBot) {
-  return denyStranger()
+// ── ACCÈS AU BOT ────────────────────────────────────────────────────
+// PUBLIC par défaut : tout le monde peut utiliser les commandes, SAUF
+//   - l'administration de groupe (réservée aux admins du groupe et au owner) ;
+//   - en mode self/privé, tout sauf les menus.
+// Le menu reste TOUJOURS joignable, même en mode privé.
+const MENU_COMMANDS = new Set([
+  'menu', 'allmenu', 'thanks',
+  ...require('./lib/menu').MENU_SECTIONS.flatMap((section) => [
+    section.command,
+    ...(section.aliases || []),
+  ]),
+])
+
+// Commandes qui modifient un groupe (kick, antilink, mute…). Les commandes
+// seulement informatives (groupinfo, members, grouplink) restent ouvertes.
+const GROUP_ADMIN_COMMANDS = new Set([
+  'add', 'antibot', 'antidelete', 'antidemote', 'antilink', 'antispam', 'antitag',
+  'approuveall', 'close', 'creategroup', 'demote', 'join', 'kick', 'kickall',
+  'kickall2', 'left', 'mute', 'open', 'promote', 'purge', 'rejecteall',
+  'resetlink', 'statusgc', 'tagadmin', 'tagall', 'unmute', 'welcome',
+])
+
+// Mode courant, relu à chaque message : `.public` / `.self` prennent effet
+// tout de suite, sans redémarrage.
+function botMode() {
+  try {
+    const saved = JSON.parse(fs.readFileSync('./allfunc/mode.json', 'utf8'))
+    return saved?.mode === 'self' ? 'self' : 'public'
+  } catch (_) {
+    return 'public'
+  }
+}
+
+if (isCmd && command) {
+  const isMenuRequest = MENU_COMMANDS.has(command)
+  // Mode privé : seuls les menus répondent aux autres numéros.
+  if (botMode() === 'self' && !canUseBot && !isMenuRequest) {
+    return denyStranger()
+  }
+  // Administration de groupe : admin du groupe, owner, ou le numéro jumelé.
+  if (GROUP_ADMIN_COMMANDS.has(command) && !(isAdmins || isOwner || isBotNumber || isCreator)) {
+    if (!m.isGroup) return reply(t('onlyGroup'))
+    return reply(t('needAdmin'))
+  }
 }
 
 switch(command) {

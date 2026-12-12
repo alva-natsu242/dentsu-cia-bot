@@ -237,13 +237,6 @@ function row(bot) {
   spacer.className = 'spacer';
   el.appendChild(spacer);
 
-  const test = document.createElement('button');
-  test.className = 'small';
-  test.textContent = 'Test';
-  test.title = 'Send a real message through this session';
-  test.addEventListener('click', () => act('test', bot.number));
-  el.appendChild(test);
-
   const restart = document.createElement('button');
   restart.className = 'small ghost';
   restart.textContent = 'Restart';
@@ -270,7 +263,6 @@ async function act(action, number) {
     if (res.status === 401) return showLogin('Session expired. Log in again.');
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Action failed.');
-    if (action === 'test') alert(data.message || 'Test message sent.');
     load();
   } catch (err) {
     alert(err.message);

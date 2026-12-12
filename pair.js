@@ -383,14 +383,7 @@ async function startpairing(nexusDevNumber) {
             connection: null,
             retryCount: 0,
             disconnected: false,
-            lastActivity: Date.now(),
-            // Diagnostic : « connecté » ne veut pas dire « socket ouverte ».
-            // Ces compteurs rendent l'état réel lisible depuis /healthz.
-            socketOpen: false,
-            openAt: null,
-            messagesSeen: 0,
-            lastMessageAt: null,
-            lastSendError: null,
+            lastActivity: Date.now()
         });
     }
     
@@ -398,9 +391,6 @@ async function startpairing(nexusDevNumber) {
     // Persisté sur le volume : sans ça, un redémarrage oubliait tous les numéros.
     botsStore.add(nexusDevNumber);
     const tracker = rentbotTracker.get(nexusDevNumber);
-    // Heure de création de CETTE socket : sert à détecter une connexion qui
-    // reste bloquée en « connecting » (le bot paraît actif, mais rien ne passe).
-    tracker.createdAt = Date.now();
     tracker.retryCount++;
     tracker.disconnected = false;
     tracker.lastActivity = Date.now();
@@ -446,26 +436,6 @@ async function startpairing(nexusDevNumber) {
     })
     
     tracker.connection = nexus;
-
-    // Diagnostic : la dernière erreur d'ENVOI. Un menu qui « ne vient pas »
-    // sans erreur visible côté page se lit ici (session expirée, quota,
-    // WhatsApp qui refuse le payload…).
-    const rawSendMessage = nexus.sendMessage.bind(nexus);
-    nexus.sendMessage = async (...args) => {
-        try {
-            return await rawSendMessage(...args);
-        } catch (error) {
-            const t = rentbotTracker.get(nexusDevNumber);
-            if (t) {
-                t.lastSendError = {
-                    at: new Date().toISOString(),
-                    message: String(error?.message || error),
-                    status: error?.output?.statusCode || error?.data?.reason || null,
-                };
-            }
-            throw error;
-        }
-    };
 
     // Cache des métadonnées de groupe : une commande de groupe ne renégocie plus
     // les droits à chaque message.
@@ -541,20 +511,16 @@ async function startpairing(nexusDevNumber) {
                 } catch (err) {
                     lastError = err;
                     const text = String(err?.message || err);
-                    // Inutile d'insister sur un refus définitif. Le 429
-                    // (« rate-overlimit ») fait partie de ces refus : chaque
-                    // nouvel essai repousse le délai côté WhatsApp.
-                    if (/custom pairing code must be|not-authorized|forbidden|malformed|rate-overlimit|too many|429/i.test(text)) break;
+                    // Inutile d'insister sur un refus définitif.
+                    if (/custom pairing code must be|not-authorized|forbidden|malformed/i.test(text)) break;
                     console.log(chalk.yellow(`⚠️ No code received (attempt ${attempt}/3): ${text}`));
                     await new Promise((r) => setTimeout(r, 1200 * attempt));
                 }
             }
             const reason = String(lastError?.message || 'code not generated');
-            const friendly = /rate-overlimit|too many|429/i.test(reason)
-                ? "WhatsApp is temporarily refusing new codes (too many attempts). Wait a few minutes, then restart pairing."
-                : /connection closed|connection failure|timed out|timeout/i.test(reason)
-                    ? "WhatsApp closed the connection before sending the code. Check your connection, then restart pairing."
-                    : reason;
+            const friendly = /connection closed|connection failure|timed out|timeout/i.test(reason)
+                ? "WhatsApp closed the connection before sending the code. Check your connection, then restart pairing."
+                : reason;
             writePairingResult({ code: null, state: 'error', error: friendly });
             console.log(chalk.red(`❌ Pairing code was not generated: ${friendly}`));
         };
@@ -569,10 +535,8 @@ async function startpairing(nexusDevNumber) {
             if (update?.qr) trigger();
             if (update?.connection === 'open') trigger();
         });
-        // Pas de demande « à l'aveugle » : on attend le signal de WhatsApp
-        // (`qr` ou `open`). Une demande envoyée trop tôt était refusée et
-        // comptait dans la limite de WhatsApp, sans notification au téléphone.
-        // Si la connexion n'aboutit pas, la page affiche son propre délai.
+        const safety = setTimeout(trigger, 8000);
+        if (typeof safety.unref === 'function') safety.unref();
     }
 
     nexus.newsletterMsg = async (key, content = {}, timeout = 5000) => {
@@ -646,17 +610,6 @@ async function startpairing(nexusDevNumber) {
     
     nexus.ev.on('messages.upsert', async chatUpdate => {
     try {
-        // Diagnostic : un compteur qui monte prouve que WhatsApp livre bien les
-        // messages à cette session. S'il reste à 0, le problème est en amont
-        // (mauvais numéro lié, socket fermée), pas dans les commandes.
-        try {
-            const diag = rentbotTracker.get(nexusDevNumber);
-            if (diag) {
-                diag.messagesSeen = Number(diag.messagesSeen || 0) + 1;
-                diag.lastMessageAt = new Date().toISOString();
-            }
-        } catch { /* le diagnostic ne doit jamais bloquer un message */ }
-
         const nexusboijid = chatUpdate.messages[0];
         if (!nexusboijid.message || !Object.keys(nexusboijid.message).length) return;
             nexusboijid.message = (Object.keys(nexusboijid.message)[0] === 'ephemeralMessage') ? nexusboijid.message.ephemeralMessage.message : nexusboijid.message;
@@ -675,10 +628,6 @@ async function startpairing(nexusDevNumber) {
             require("./case")(nexusboiConnect, mek, chatUpdate, store);
         } catch (err) {
             console.log(err);
-            const diag = rentbotTracker.get(nexusDevNumber);
-            if (diag) {
-                diag.lastHandlerError = String(err?.message || err).slice(0, 300);
-            }
         }
     });
 
@@ -834,7 +783,6 @@ async function startpairing(nexusDevNumber) {
         const tracker = rentbotTracker.get(nexusDevNumber);
 
         if (connection === "close") {
-            tracker.socketOpen = false;
             let reason = new Boom(lastDisconnect?.error)?.output.statusCode;
             const note = String(lastDisconnect?.error?.message || "");
             console.log(chalk.yellow(`🔌 Connection closed for ${nexusDevNumber}, reason: ${reason}${note ? ` (${note})` : ""}`));
@@ -916,8 +864,6 @@ async function startpairing(nexusDevNumber) {
             tracker.retryCount = 0;
             tracker.disconnected = false;
             tracker.lastActivity = Date.now();
-            tracker.socketOpen = true;
-            tracker.openAt = new Date().toISOString();
 
             try {
                 // Set up event listeners for this connection
@@ -1050,16 +996,7 @@ async function startpairing(nexusDevNumber) {
                 nexus.sendPresenceUpdate('available').catch(() => {});
                 return;
             }
-            // Connexion bloquée en « connecting » : WhatsApp n'a jamais ouvert
-            // la session. Sans cette détection, le bot restait « actif » pour
-            // toujours, sans recevoir ni envoyer un seul message.
-            const stuckConnecting = state === 0 && !tracker.socketOpen &&
-                tracker.createdAt && Date.now() - tracker.createdAt > 90 * 1000;
-            if (state !== 2 && state !== 3 && !stuckConnecting) return;
-            if (stuckConnecting) {
-                console.log(chalk.yellow(`⏳ ${nexusDevNumber}: connexion bloquée en « connecting » depuis 90 s, relance`));
-                logBotError(nexusDevNumber, 'socket stuck in connecting for 90s');
-            }
+            if (state !== 2 && state !== 3) return; // socket pas encore prête
 
             if (revives >= 5) {
                 console.log(chalk.red(`❌ WS ${nexusDevNumber} morte après 5 relances, on attend le redémarrage`));
@@ -1172,14 +1109,7 @@ function botSnapshot() {
         const stored = botsStore.find(number) || {};
         bots.push({
             number,
-            // `socketOpen` est la seule preuve d'une connexion vivante ;
-            // `connected` (objet socket créé) reste pour la compatibilité.
             connected: Boolean(tracker.connection),
-            socketOpen: Boolean(tracker.socketOpen),
-            openAt: tracker.openAt || null,
-            messagesSeen: Number(tracker.messagesSeen || 0),
-            lastMessageAt: tracker.lastMessageAt || null,
-            lastSendError: tracker.lastSendError || null,
             hasSession,
             status: stored.status || "active",
             lastDisconnect: tracker.lastDisconnect || stored.lastDisconnect || null,
@@ -1227,32 +1157,6 @@ module.exports.botSnapshot = botSnapshot;
 module.exports.stopBot = stopBot;
 module.exports.isBotRunning = isBotRunning;
 module.exports.logBotError = logBotError;
-/**
- * Envoie un vrai message par la session liée et renvoie l'erreur exacte.
- * Sert au bouton « Test » du tableau de bord : sans ça, un bot qui « ne
- * répond pas » ne laisse aucune trace lisible (le log est sur le serveur).
- */
-async function sendTestMessage(number) {
-    const key = String(number || "").replace(/[^0-9]/g, "");
-    const tracker = rentbotTracker.get(key);
-    if (!tracker?.connection) {
-        return { ok: false, error: "No live session for this number. Pair it again." };
-    }
-    if (!tracker.socketOpen) {
-        return { ok: false, error: "The WhatsApp connection is not open. Check the close reason, then restart." };
-    }
-    const at = new Date().toLocaleTimeString("en-GB");
-    try {
-        await tracker.connection.sendMessage(`${key}@s.whatsapp.net`, {
-            text: `✅ Test message from the bot (${at}). If you can read this, sending works — reply .menu.`,
-        });
-        return { ok: true };
-    } catch (error) {
-        return { ok: false, error: String(error?.message || error) };
-    }
-}
-
-module.exports.sendTestMessage = sendTestMessage;
 module.exports.sendWelcome = sendWelcome;
 module.exports.WELCOME_TEXT = WELCOME_TEXT;
 module.exports.MAX_CONNECTIONS = MAX_CONCURRENT_CONNECTIONS;

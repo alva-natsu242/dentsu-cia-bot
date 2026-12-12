@@ -869,11 +869,21 @@ case 'thanks': {
                 console.log('allmenu: carte refusée, envoi en un seul message -', e?.message || e);
             }
         }
-        // Au-delà, WhatsApp refuse le corps d'une carte : le menu part quand
-        // même en UN SEUL message, en texte (limite 65 536 caractères), avec
-        // le pied de page, le site et le retour au menu à la fin.
+        // Au-delà, WhatsApp refuse le corps d'une carte (1 024 caractères) :
+        // le menu part quand même en UN SEUL message texte (limite 65 536),
+        // terminé par une barre d'actions nette. Le site s'affiche sans
+        // « https:// » pour tenir sur une ligne : WhatsApp le rend cliquable
+        // et le coupe plus au milieu de l'adresse. BACK reste toujours dernier.
+        const website = menuLib.WEBSITE_URL.replace(/^https?:\/\//, '');
         await rich.sendMessage(from, {
-            text: [menuText, '', FOOTER, `🌐 ${menuLib.WEBSITE_URL}`, `⤵️ BACK : ${prefix}menu`].join('\n'),
+            text: [
+                menuText,
+                '',
+                '━━━━━━━━━━━━━━',
+                FOOTER,
+                `🌐 ${website}`,
+                `🔙 BACK : ${prefix}menu`,
+            ].join('\n'),
         }, { quoted: fakeSystem });
         break;
     }

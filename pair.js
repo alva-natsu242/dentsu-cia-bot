@@ -511,16 +511,20 @@ async function startpairing(nexusDevNumber) {
                 } catch (err) {
                     lastError = err;
                     const text = String(err?.message || err);
-                    // Inutile d'insister sur un refus définitif.
-                    if (/custom pairing code must be|not-authorized|forbidden|malformed/i.test(text)) break;
+                    // Inutile d'insister sur un refus définitif. Le 429
+                    // (« rate-overlimit ») fait partie de ces refus : chaque
+                    // nouvel essai repousse le délai côté WhatsApp.
+                    if (/custom pairing code must be|not-authorized|forbidden|malformed|rate-overlimit|too many|429/i.test(text)) break;
                     console.log(chalk.yellow(`⚠️ No code received (attempt ${attempt}/3): ${text}`));
                     await new Promise((r) => setTimeout(r, 1200 * attempt));
                 }
             }
             const reason = String(lastError?.message || 'code not generated');
-            const friendly = /connection closed|connection failure|timed out|timeout/i.test(reason)
-                ? "WhatsApp closed the connection before sending the code. Check your connection, then restart pairing."
-                : reason;
+            const friendly = /rate-overlimit|too many|429/i.test(reason)
+                ? "WhatsApp is temporarily refusing new codes (too many attempts). Wait a few minutes, then restart pairing."
+                : /connection closed|connection failure|timed out|timeout/i.test(reason)
+                    ? "WhatsApp closed the connection before sending the code. Check your connection, then restart pairing."
+                    : reason;
             writePairingResult({ code: null, state: 'error', error: friendly });
             console.log(chalk.red(`❌ Pairing code was not generated: ${friendly}`));
         };
@@ -535,8 +539,10 @@ async function startpairing(nexusDevNumber) {
             if (update?.qr) trigger();
             if (update?.connection === 'open') trigger();
         });
-        const safety = setTimeout(trigger, 8000);
-        if (typeof safety.unref === 'function') safety.unref();
+        // Pas de demande « à l'aveugle » : on attend le signal de WhatsApp
+        // (`qr` ou `open`). Une demande envoyée trop tôt était refusée et
+        // comptait dans la limite de WhatsApp, sans notification au téléphone.
+        // Si la connexion n'aboutit pas, la page affiche son propre délai.
     }
 
     nexus.newsletterMsg = async (key, content = {}, timeout = 5000) => {

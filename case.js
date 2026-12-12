@@ -753,10 +753,24 @@ async function doneress () {
 //============================================
 
 
-// ACCÈS AU BOT : seuls le numéro jumelé, les owners (.addown) et les
-// premiums (.addprem) passent. Tout numéro inconnu reçoit le message unique.
-if (isCmd && command && !canUseBot) {
-  return denyStranger()
+// ACCÈS AU BOT — PUBLIC.
+//
+// Le bot répond à tout le monde, sauf pour les commandes qui MODIFIENT un
+// groupe (kick, add, antilink, mute, tagall…) : celles-là restent réservées
+// aux admins du groupe et au owner. Les commandes simplement informatives
+// (groupinfo, members, listadmins) restent ouvertes à tous.
+//
+// Chaque case concernée refait déjà ce contrôle avec needAdmin() ; cette
+// barrière est la première, pour qu'aucune commande de groupe n'y échappe.
+const GROUP_ADMIN_COMMANDS = new Set([
+  'add', 'antibot', 'antidelete', 'antidemote', 'antilink', 'antispam', 'antitag',
+  'approveall', 'approuveall', 'close', 'demote', 'kick', 'kickall', 'kickall2',
+  'left', 'mute', 'open', 'promote', 'purge', 'rejectall', 'rejecteall',
+  'resetlink', 'statusgc', 'tagadmin', 'tagall', 'unmute', 'welcome',
+])
+
+if (isCmd && command && GROUP_ADMIN_COMMANDS.has(command)) {
+  if (!needAdmin()) return
 }
 
 switch(command) {

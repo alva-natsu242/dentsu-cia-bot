@@ -83,10 +83,15 @@ retour au menu compris. Les autres menus gardent leur carte.
 
 ### Librairie : baileys-2026
 
-Le bot tourne sur `baileys-2026` (https://github.com/alva-natsu242/baileys-2026,
-installé depuis GitHub) : `lib/baileys.js` le charge en premier et retombe sur
-`@mdsockets/baileys` s'il manque. `fetchLatestBaileysVersion` lit la version
-embarquée dans le paquet au lieu d'appeler `raw.githubusercontent.com`.
+Le bot tourne sur `baileys-2026` (https://github.com/alva-natsu242/baileys-2026),
+installé via une archive HTTPS épinglée : `lib/baileys.js` le charge en premier
+et retombe sur `@mdsockets/baileys` s'il manque.
+
+La version WhatsApp embarquée dans la librairie doit rester à jour : trop
+ancienne, WhatsApp ferme la poignée de main (erreur 405) et aucun code de
+jumelage n'est généré. `fetchLatestBaileysVersion` lit la version sur le site de
+WhatsApp quand c'est possible, ne descend jamais sous celle du paquet, et
+n'appelle plus aucun dépôt tiers.
 
 ### Bouton de copie
 

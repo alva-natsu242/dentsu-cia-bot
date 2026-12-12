@@ -372,11 +372,19 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && url.pathname === '/healthz') {
       const snap = pairLib.botSnapshot?.() || { total: bots.size, connected: 0, max: MAX_CONNECTIONS };
+      // État RÉEL de la session : une socket peut être créée (et la session
+      // exister sur le disque) sans que WhatsApp ait ouvert la connexion.
+      // `socketOpen` et `messagesSeen` disent si les messages arrivent vraiment.
+      const live = (snap.bots || []).filter((b) => b.socketOpen);
       json(res, 200, {
         ok: true,
         bot: bots.size > 0,
         ready: state.botReady,
         connected: isLinked(state.number),
+        socketOpen: live.length > 0,
+        messagesSeen: (snap.bots || []).reduce((sum, b) => sum + Number(b.messagesSeen || 0), 0),
+        lastMessageAt: (snap.bots || []).map((b) => b.lastMessageAt).filter(Boolean).sort().pop() || null,
+        lastSendError: (snap.bots || []).map((b) => b.lastSendError).filter(Boolean).pop() || null,
         bots: snap.total,
         connectedBots: snap.connected,
         maxConnections: snap.max,
@@ -457,10 +465,16 @@ const server = http.createServer(async (req, res) => {
         sessionAvailable = fs.existsSync(paths.SESSION_SNAPSHOT);
       } catch { /* ignore */ }
 
+      const live = (pairLib.botSnapshot?.()?.bots || []).find((b) => b.number === number) || {};
       json(res, 200, {
         code: state.code || readPairingFile(state.requestedAt || 0)?.code || null,
         sessionAvailable,
         connected: isLinked(number),
+        // Session sur le disque ≠ connexion ouverte : la page affiche les deux.
+        socketOpen: Boolean(live.socketOpen),
+        messagesSeen: Number(live.messagesSeen || 0),
+        lastDisconnect: live.lastDisconnect || null,
+        lastSendError: live.lastSendError || null,
         botReady: state.botReady,
         error: state.error,
         number: state.number,

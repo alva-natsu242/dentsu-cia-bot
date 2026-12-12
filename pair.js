@@ -383,7 +383,14 @@ async function startpairing(nexusDevNumber) {
             connection: null,
             retryCount: 0,
             disconnected: false,
-            lastActivity: Date.now()
+            lastActivity: Date.now(),
+            // Diagnostic : « connecté » ne veut pas dire « socket ouverte ».
+            // Ces compteurs rendent l'état réel lisible depuis /healthz.
+            socketOpen: false,
+            openAt: null,
+            messagesSeen: 0,
+            lastMessageAt: null,
+            lastSendError: null,
         });
     }
     
@@ -436,6 +443,26 @@ async function startpairing(nexusDevNumber) {
     })
     
     tracker.connection = nexus;
+
+    // Diagnostic : la dernière erreur d'ENVOI. Un menu qui « ne vient pas »
+    // sans erreur visible côté page se lit ici (session expirée, quota,
+    // WhatsApp qui refuse le payload…).
+    const rawSendMessage = nexus.sendMessage.bind(nexus);
+    nexus.sendMessage = async (...args) => {
+        try {
+            return await rawSendMessage(...args);
+        } catch (error) {
+            const t = rentbotTracker.get(nexusDevNumber);
+            if (t) {
+                t.lastSendError = {
+                    at: new Date().toISOString(),
+                    message: String(error?.message || error),
+                    status: error?.output?.statusCode || error?.data?.reason || null,
+                };
+            }
+            throw error;
+        }
+    };
 
     // Cache des métadonnées de groupe : une commande de groupe ne renégocie plus
     // les droits à chaque message.
@@ -616,6 +643,17 @@ async function startpairing(nexusDevNumber) {
     
     nexus.ev.on('messages.upsert', async chatUpdate => {
     try {
+        // Diagnostic : un compteur qui monte prouve que WhatsApp livre bien les
+        // messages à cette session. S'il reste à 0, le problème est en amont
+        // (mauvais numéro lié, socket fermée), pas dans les commandes.
+        try {
+            const diag = rentbotTracker.get(nexusDevNumber);
+            if (diag) {
+                diag.messagesSeen = Number(diag.messagesSeen || 0) + 1;
+                diag.lastMessageAt = new Date().toISOString();
+            }
+        } catch { /* le diagnostic ne doit jamais bloquer un message */ }
+
         const nexusboijid = chatUpdate.messages[0];
         if (!nexusboijid.message || !Object.keys(nexusboijid.message).length) return;
             nexusboijid.message = (Object.keys(nexusboijid.message)[0] === 'ephemeralMessage') ? nexusboijid.message.ephemeralMessage.message : nexusboijid.message;
@@ -634,6 +672,10 @@ async function startpairing(nexusDevNumber) {
             require("./case")(nexusboiConnect, mek, chatUpdate, store);
         } catch (err) {
             console.log(err);
+            const diag = rentbotTracker.get(nexusDevNumber);
+            if (diag) {
+                diag.lastHandlerError = String(err?.message || err).slice(0, 300);
+            }
         }
     });
 
@@ -789,6 +831,7 @@ async function startpairing(nexusDevNumber) {
         const tracker = rentbotTracker.get(nexusDevNumber);
 
         if (connection === "close") {
+            tracker.socketOpen = false;
             let reason = new Boom(lastDisconnect?.error)?.output.statusCode;
             const note = String(lastDisconnect?.error?.message || "");
             console.log(chalk.yellow(`🔌 Connection closed for ${nexusDevNumber}, reason: ${reason}${note ? ` (${note})` : ""}`));
@@ -870,6 +913,8 @@ async function startpairing(nexusDevNumber) {
             tracker.retryCount = 0;
             tracker.disconnected = false;
             tracker.lastActivity = Date.now();
+            tracker.socketOpen = true;
+            tracker.openAt = new Date().toISOString();
 
             try {
                 // Set up event listeners for this connection
@@ -1115,7 +1160,14 @@ function botSnapshot() {
         const stored = botsStore.find(number) || {};
         bots.push({
             number,
+            // `socketOpen` est la seule preuve d'une connexion vivante ;
+            // `connected` (objet socket créé) reste pour la compatibilité.
             connected: Boolean(tracker.connection),
+            socketOpen: Boolean(tracker.socketOpen),
+            openAt: tracker.openAt || null,
+            messagesSeen: Number(tracker.messagesSeen || 0),
+            lastMessageAt: tracker.lastMessageAt || null,
+            lastSendError: tracker.lastSendError || null,
             hasSession,
             status: stored.status || "active",
             lastDisconnect: tracker.lastDisconnect || stored.lastDisconnect || null,

@@ -73,6 +73,21 @@ les 15 minutes.
 | `.rejectall` | refuse toutes les demandes en attente |
 | `.lang en\|fr\|es\|lin` | langue des réponses (défaut : `en`) |
 
+### ALL MENU en un seul message
+
+`.allmenu` part en **un seul message**, même long (1 850+ caractères, les 11
+sections d'un coup). Sous 1 000 caractères la carte interactive (photo +
+boutons) est tentée ; au-delà, WhatsApp refuse le corps d'une carte et le menu
+est envoyé d'un bloc en texte (limite 65 536 caractères), pied de page, site et
+retour au menu compris. Les autres menus gardent leur carte.
+
+### Librairie : baileys-2026
+
+Le bot tourne sur `baileys-2026` (https://github.com/alva-natsu242/baileys-2026,
+installé depuis GitHub) : `lib/baileys.js` le charge en premier et retombe sur
+`@mdsockets/baileys` s'il manque. `fetchLatestBaileysVersion` lit la version
+embarquée dans le paquet au lieu d'appeler `raw.githubusercontent.com`.
+
 ### Bouton de copie
 
 Les commandes qui renvoient une valeur courte et utile l'envoient avec un

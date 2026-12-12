@@ -847,6 +847,37 @@ case 'thanks': {
         }).interactiveMessage.nativeFlowMessage.buttons
         : null;
 
+    // ALL MENU : UN SEUL message, même très long.
+    //
+    // Avant, `sendMenuParts` coupait le texte tous les 900 caractères : le
+    // menu complet arrivait en 4 messages séparés (Group Menu, Player Menu,
+    // Tool Menu…). Le texte est maintenant envoyé d'un bloc. Un message texte
+    // WhatsApp accepte jusqu'à 65 536 caractères, la limite de 1 024 ne
+    // concerne que le corps d'un message interactif : on tente donc d'abord la
+    // carte avec photo et boutons, puis, si WhatsApp la refuse (texte trop
+    // long), on envoie le menu entier en un seul message texte.
+    if (mode === 'all') {
+        // En dessous de 1 000 caractères, la carte interactive (photo +
+        // boutons) tient dans le corps du message : on la garde.
+        if (menuText.length <= 1000) {
+            try {
+                await rich.sendMessage(from, {
+                    interactiveMessage: { title: menuText, footer: FOOTER, image, buttons },
+                }, { quoted: fakeSystem });
+                break;
+            } catch (e) {
+                console.log('allmenu: carte refusée, envoi en un seul message -', e?.message || e);
+            }
+        }
+        // Au-delà, WhatsApp refuse le corps d'une carte : le menu part quand
+        // même en UN SEUL message, en texte (limite 65 536 caractères), avec
+        // le pied de page, le site et le retour au menu à la fin.
+        await rich.sendMessage(from, {
+            text: [menuText, '', FOOTER, `🌐 ${menuLib.WEBSITE_URL}`, `⤵️ BACK : ${prefix}menu`].join('\n'),
+        }, { quoted: fakeSystem });
+        break;
+    }
+
     await sendMenuParts({
         rich,
         from,

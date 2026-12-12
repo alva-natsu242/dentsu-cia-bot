@@ -569,6 +569,7 @@ textarea:focus { border-color: rgba(242, 193, 78, .6); box-shadow: 0 0 0 3px rgb
         <li><b>3</b> Link with phone number</li>
         <li><b>4</b> Enter the code above</li>
       </ol>
+      <p class="hint" id="phoneHint">WhatsApp also sends a notification to that phone — type the same code there.</p>
 
       <button id="retry" class="ghost" type="button">Restart pairing</button>
 
@@ -793,7 +794,7 @@ textarea:focus { border-color: rgba(242, 193, 78, .6); box-shadow: 0 0 0 3px rgb
 
       const seconds = Math.floor((Date.now() - startedAt) / 1000);
       if (d.code) {
-        setStatus('⏳ Code ready (' + seconds + 's). Enter it in WhatsApp: Linked devices → Link a device → Link with phone number.');
+        setStatus('⏳ Code ready (' + seconds + 's). WhatsApp also notified the phone: enter the code there (Linked devices → Link a device → Link with phone number).');
       } else if (d.botReady) {
         setStatus('⏳ Connecting to WhatsApp, the code is coming… (' + seconds + 's)');
       } else {

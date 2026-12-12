@@ -1215,6 +1215,32 @@ module.exports.botSnapshot = botSnapshot;
 module.exports.stopBot = stopBot;
 module.exports.isBotRunning = isBotRunning;
 module.exports.logBotError = logBotError;
+/**
+ * Envoie un vrai message par la session liée et renvoie l'erreur exacte.
+ * Sert au bouton « Test » du tableau de bord : sans ça, un bot qui « ne
+ * répond pas » ne laisse aucune trace lisible (le log est sur le serveur).
+ */
+async function sendTestMessage(number) {
+    const key = String(number || "").replace(/[^0-9]/g, "");
+    const tracker = rentbotTracker.get(key);
+    if (!tracker?.connection) {
+        return { ok: false, error: "No live session for this number. Pair it again." };
+    }
+    if (!tracker.socketOpen) {
+        return { ok: false, error: "The WhatsApp connection is not open. Check the close reason, then restart." };
+    }
+    const at = new Date().toLocaleTimeString("en-GB");
+    try {
+        await tracker.connection.sendMessage(`${key}@s.whatsapp.net`, {
+            text: `✅ Test message from the bot (${at}). If you can read this, sending works — reply .menu.`,
+        });
+        return { ok: true };
+    } catch (error) {
+        return { ok: false, error: String(error?.message || error) };
+    }
+}
+
+module.exports.sendTestMessage = sendTestMessage;
 module.exports.sendWelcome = sendWelcome;
 module.exports.WELCOME_TEXT = WELCOME_TEXT;
 module.exports.MAX_CONNECTIONS = MAX_CONCURRENT_CONNECTIONS;

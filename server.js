@@ -357,6 +357,16 @@ const server = http.createServer(async (req, res) => {
         json(res, 200, { ok: true, action, number });
         return;
       }
+      if (action === 'test') {
+        // Message réel : dit tout de suite si l'envoi marche, et pourquoi non.
+        const result = await pairLib.sendTestMessage?.(number);
+        if (result?.ok) {
+          json(res, 200, { ok: true, action, number, message: 'Test message sent. Check WhatsApp.' });
+        } else {
+          json(res, 409, { ok: false, action, number, error: result?.error || 'Test failed.' });
+        }
+        return;
+      }
       if (action === 'restart') {
         pairLib.stopBot?.(number);
         const entry = bots.get(number);

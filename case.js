@@ -241,35 +241,50 @@ async function sendCopyable(body, value, { label, footer } = {}) {
     }
 }
 
-// Un menu = UN message, et il doit TOUJOURS partir.
-//
-// L'ancienne version fabriquait à la main une carte interactive
-// `{ title, footer, image, buttons }`. La librairie attend `footer` sous forme
-// d'objet (`{ text }`) et une image déjà téléversée : le proto levait
-// « .proto.Message.InteractiveMessage.footer: object expected » et le menu
-// n'arrivait jamais (parfois aucun repli, d'où le silence).
-//
-// Ici on envoie la photo avec le menu en légende : c'est un envoi média
-// classique, accepté partout. Une légende est limitée à 1 024 caractères ; un
-// menu plus long (ALL MENU) part en texte seul, en UN message (65 536 max).
-const MENU_CAPTION_LIMIT = 1000;
-async function sendMenuParts({ rich, from, quoted, text, image, fallback }) {
-    const body = String(text || '').trim();
-    const full = fallback ? fallback(body) : body;
-
-    if (image && full.length <= MENU_CAPTION_LIMIT) {
-        try {
-            await rich.sendMessage(from, { image, caption: full }, { quoted });
-            return;
-        } catch (e) {
-            console.log('menu: photo refusée, envoi en texte -', e?.message || e);
+// Un corps de message interactif WhatsApp est limité à 1024 caractères : un
+// menu trop long (ALL MENU) part en plusieurs messages, coupés entre sections.
+const MENU_PART_LIMIT = 900;
+async function sendMenuParts({ rich, from, quoted, text, buttons, image, fallback, footer = '', retryButtons = null }) {
+    const blocks = String(text || '').split('\n\n');
+    const parts = [];
+    let current = '';
+    for (const block of blocks) {
+        const next = current ? `${current}\n\n${block}` : block;
+        if (current && next.length > MENU_PART_LIMIT) {
+            parts.push(current);
+            current = block;
+        } else {
+            current = next;
         }
     }
+    if (current) parts.push(current);
 
-    try {
-        await rich.sendMessage(from, { text: full }, { quoted });
-    } catch (e) {
-        console.log('menu: envoi texte refusé -', e?.message || e);
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (i === 0) {
+            try {
+                await rich.sendMessage(from, {
+                    interactiveMessage: { title: part, footer, image, buttons },
+                }, { quoted });
+            } catch (e) {
+                // WhatsApp refuse parfois un 4e bouton : on réessaie avec la
+                // version compacte avant de retomber sur la légende texte.
+                if (retryButtons) {
+                    try {
+                        await rich.sendMessage(from, {
+                            interactiveMessage: { title: part, footer, image, buttons: retryButtons },
+                        }, { quoted });
+                        continue;
+                    } catch (e2) {
+                        console.log('menu: version compacte refusée -', e2?.message || e2);
+                    }
+                }
+                console.log('menu: interactif refusé, repli image + légende -', e?.message || e);
+                await rich.sendMessage(from, { image, caption: fallback(part) }, { quoted });
+            }
+        } else {
+            await rich.sendMessage(from, { text: part }, { quoted });
+        }
     }
 }
 const needAdmin = () => {
@@ -738,50 +753,10 @@ async function doneress () {
 //============================================
 
 
-// ── ACCÈS AU BOT ────────────────────────────────────────────────────
-// PUBLIC par défaut : tout le monde peut utiliser les commandes, SAUF
-//   - l'administration de groupe (réservée aux admins du groupe et au owner) ;
-//   - en mode self/privé, tout sauf les menus.
-// Le menu reste TOUJOURS joignable, même en mode privé.
-const MENU_COMMANDS = new Set([
-  'menu', 'allmenu', 'thanks',
-  ...require('./lib/menu').MENU_SECTIONS.flatMap((section) => [
-    section.command,
-    ...(section.aliases || []),
-  ]),
-])
-
-// Commandes qui modifient un groupe (kick, antilink, mute…). Les commandes
-// seulement informatives (groupinfo, members, grouplink) restent ouvertes.
-const GROUP_ADMIN_COMMANDS = new Set([
-  'add', 'antibot', 'antidelete', 'antidemote', 'antilink', 'antispam', 'antitag',
-  'approuveall', 'close', 'creategroup', 'demote', 'join', 'kick', 'kickall',
-  'kickall2', 'left', 'mute', 'open', 'promote', 'purge', 'rejecteall',
-  'resetlink', 'statusgc', 'tagadmin', 'tagall', 'unmute', 'welcome',
-])
-
-// Mode courant, relu à chaque message : `.public` / `.self` prennent effet
-// tout de suite, sans redémarrage.
-function botMode() {
-  try {
-    const saved = JSON.parse(fs.readFileSync('./allfunc/mode.json', 'utf8'))
-    return saved?.mode === 'self' ? 'self' : 'public'
-  } catch (_) {
-    return 'public'
-  }
-}
-
-if (isCmd && command) {
-  const isMenuRequest = MENU_COMMANDS.has(command)
-  // Mode privé : seuls les menus répondent aux autres numéros.
-  if (botMode() === 'self' && !canUseBot && !isMenuRequest) {
-    return denyStranger()
-  }
-  // Administration de groupe : admin du groupe, owner, ou le numéro jumelé.
-  if (GROUP_ADMIN_COMMANDS.has(command) && !(isAdmins || isOwner || isBotNumber || isCreator)) {
-    if (!m.isGroup) return reply(t('onlyGroup'))
-    return reply(t('needAdmin'))
-  }
+// ACCÈS AU BOT : seuls le numéro jumelé, les owners (.addown) et les
+// premiums (.addprem) passent. Tout numéro inconnu reçoit le message unique.
+if (isCmd && command && !canUseBot) {
+  return denyStranger()
 }
 
 switch(command) {
@@ -791,18 +766,19 @@ switch(command) {
 // `.menu` : accueil (photo + texte + UNE liste de sélection).
 case 'menu': {
     const menuLib = require('./lib/menu');
-    const { buildIntroFallback } = require('./lib/menuButtons');
+    const { buildIntroButtons, buildIntroFallback } = require('./lib/menuButtons');
     await rich.sendMessage(m.chat, { react: { text: menuLib.reactForCommand('menu'), key: m.key } }).catch(() => {});
     const intro = menuLib.buildIntro({ pushName: m.pushName });
-    // Photo + menu dans la légende, en UN message. Voir sendMenuParts.
-    await sendMenuParts({
-        rich,
-        from,
-        quoted: fakeSystem,
-        text: intro,
-        image: menuLib.loadMenuPhoto(),
-        fallback: buildIntroFallback,
-    });
+    const image = menuLib.loadMenuPhoto();
+    const { buttons } = buildIntroButtons({ introBody: intro, headerImage: image }).interactiveMessage.nativeFlowMessage;
+    try {
+        await rich.sendMessage(from, {
+            interactiveMessage: { title: intro, footer: require('./lib/menuButtons').FOOTER, image, buttons },
+        }, { quoted: fakeSystem });
+    } catch (e) {
+        console.log('menu: liste refusée, repli image + légende -', e?.message || e);
+        await rich.sendMessage(from, { image, caption: buildIntroFallback(intro) }, { quoted: fakeSystem });
+    }
 }
 break;
 
@@ -823,7 +799,7 @@ case 'lovemenu':
 case 'toolsmenu':
 case 'thanks': {
     const menuLib = require('./lib/menu');
-    const { buildMenuFallback } = require('./lib/menuButtons');
+    const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
 
     // Le bot réagit avec l'emoji de la catégorie du menu (👤 owner, 👥 groupe…).
     await rich.sendMessage(m.chat, { react: { text: menuLib.reactForCommand(command), key: m.key } }).catch(() => {});
@@ -846,27 +822,71 @@ case 'thanks': {
 
     const image = menuLib.loadMenuPhoto();
     const { FOOTER } = require('./lib/menuButtons');
+    const { buttons } = buildMenuButtons({
+        menuBody: menuText,
+        headerImage: image,
+        mode,
+        thanks: menuLib.THANKS,
+        ownerUrl: `https://wa.me/${menuLib.OWNER_NUMBER}`,
+        websiteUrl: menuLib.WEBSITE_URL,
+        channelUrl: menuLib.NEWSLETTER_URL,
+    }).interactiveMessage.nativeFlowMessage;
 
-    // ALL MENU : UN SEUL message.
+    // OWNER MENU a 4 boutons (THANK TO, CHANNEL, OWNER, BACK) : si le 4e est
+    // refusé, on renvoie la version à 3 boutons (sans OWNER).
+    const retryButtons = mode === 'owner'
+        ? buildMenuButtons({
+            menuBody: menuText,
+            headerImage: image,
+            mode,
+            thanks: menuLib.THANKS,
+            ownerUrl: `https://wa.me/${menuLib.OWNER_NUMBER}`,
+            websiteUrl: menuLib.WEBSITE_URL,
+            channelUrl: menuLib.NEWSLETTER_URL,
+            compact: true,
+        }).interactiveMessage.nativeFlowMessage.buttons
+        : null;
+
+    // ALL MENU : UN SEUL message, même très long.
     //
-    // La carte interactive est abandonnée ici aussi : son payload était refusé
-    // par la librairie, donc l'ALL MENU ne partait pas. Un message texte
-    // accepte 65 536 caractères : le menu complet (1 784) tient d'un bloc, avec
-    // le pied de page, le site et BACK en dernier.
+    // Avant, `sendMenuParts` coupait le texte tous les 900 caractères : le
+    // menu complet arrivait en 4 messages séparés (Group Menu, Player Menu,
+    // Tool Menu…). Le texte est maintenant envoyé d'un bloc. Un message texte
+    // WhatsApp accepte jusqu'à 65 536 caractères, la limite de 1 024 ne
+    // concerne que le corps d'un message interactif : on tente donc d'abord la
+    // carte avec photo et boutons, puis, si WhatsApp la refuse (texte trop
+    // long), on envoie le menu entier en un seul message texte.
     if (mode === 'all') {
+        // En dessous de 1 000 caractères, la carte interactive (photo +
+        // boutons) tient dans le corps du message : on la garde.
+        if (menuText.length <= 1000) {
+            try {
+                await rich.sendMessage(from, {
+                    interactiveMessage: { title: menuText, footer: FOOTER, image, buttons },
+                }, { quoted: fakeSystem });
+                break;
+            } catch (e) {
+                console.log('allmenu: carte refusée, envoi en un seul message -', e?.message || e);
+            }
+        }
+        // Au-delà, WhatsApp refuse le corps d'une carte : le menu part quand
+        // même en UN SEUL message, en texte (limite 65 536 caractères), avec
+        // le pied de page, le site et le retour au menu à la fin.
         await rich.sendMessage(from, {
             text: [menuText, '', FOOTER, `🌐 ${menuLib.WEBSITE_URL}`, `⤵️ BACK : ${prefix}menu`].join('\n'),
         }, { quoted: fakeSystem });
         break;
     }
 
-    // Menus de section : photo + menu en légende, un seul message.
     await sendMenuParts({
         rich,
         from,
         quoted: fakeSystem,
         text: menuText,
+        buttons,
         image,
+        footer: FOOTER,
+        retryButtons,
         fallback: buildMenuFallback,
     });
 }
@@ -879,12 +899,14 @@ case 'credit_trashcore':
 case 'credit_limule':
 case 'thanks_card': {
     const menuLib = require('./lib/menu');
-    const { buildMenuFallback } = require('./lib/menuButtons');
+    const { buildMenuButtons, buildMenuFallback } = require('./lib/menuButtons');
     const id = command === 'thanks_card' ? '.thanks' : `.${command}`;
     const text = menuLib.buildCredit(id, { pushName: m.pushName });
     if (!text) { reply('❌ Unknown credit.'); break; }
     await rich.sendMessage(m.chat, { react: { text: '💐', key: m.key } }).catch(() => {});
-    await sendMenuParts({ rich, from, quoted: fakeSystem, text, image: menuLib.loadMenuPhoto(), fallback: buildMenuFallback });
+    const image = menuLib.loadMenuPhoto();
+    const { buttons } = buildMenuButtons({ menuBody: text, headerImage: image, mode: 'thanks' }).interactiveMessage.nativeFlowMessage;
+    await sendMenuParts({ rich, from, quoted: fakeSystem, text, buttons, image, footer: require('./lib/menuButtons').FOOTER, fallback: buildMenuFallback });
 }
 break;
 

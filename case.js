@@ -207,10 +207,10 @@ const fakeSystem = {
 const reply = async (text) => rich.sendMessage(m.chat, {
             text,
             contextInfo: { mentionedJid: [sender] }
-        }, { quoted: fakeSystem });
+        }, {});
 
 // Helpers partagés par les commandes du menu (aucun fichier annexe).
-const waSend = (content, options = {}) => rich.sendMessage(from, content, { quoted: fakeSystem, ...options });
+const waSend = (content, options = {}) => rich.sendMessage(from, content, { ...options });
 
 // Réponse « à copier » : le texte part avec un bouton cta_copy en bas. Un
 // appui met la valeur dans le presse-papiers, sans avoir à la sélectionner.
@@ -234,7 +234,7 @@ async function sendCopyable(body, value, { label, footer } = {}) {
                     buttonParamsJson: JSON.stringify({ display_text: label, id: copy, copy_code: copy }),
                 }],
             },
-        }, { quoted: fakeSystem });
+        }, {});
     } catch (e) {
         console.log('copyable: bouton refusé, repli texte -', e?.message || e);
         await reply(`${text}\n\n${copy}`);
@@ -640,7 +640,7 @@ async function sendImage(imageUrl, caption) {
         newsletterName: "ʟᴇᴀʀɴ ᴄᴏᴅᴇ ᴡᴇʙsɪᴛᴇ </> ᴘʀᴏɢʀᴀᴍᴍᴀᴛɪᴏɴ",
       }
     }
-  }, { quoted: fakeSystem });
+  }, {});
 }
 const more = String.fromCharCode(8206);
 const readMore = more.repeat(4001);
@@ -668,7 +668,7 @@ if (getSetting(m.chat, "antilink", false) && m.isGroup) {
     let linkRegex = /(https?:\/\/[^\s]+)/gi;
     if (linkRegex.test(m.text)) {
         if (isAdmins || isCreator) return;
-        await rich.sendMessage(m.chat, { text: `🚫 *I don t Need your!* \n@${m.sender.split("@")[0]} fuc?k Link here.`, mentions: [m.sender] }, { quoted: fakeSystem });
+        await rich.sendMessage(m.chat, { text: `🚫 *I don t Need your!* \n@${m.sender.split("@")[0]} fuc?k Link here.`, mentions: [m.sender] }, {});
         try {
             await rich.sendMessage(m.chat, { delete: { remoteJid: m.chat, fromMe: false, id: m.key.id, participant: m.key.participant } });
         } catch (e) {
@@ -733,14 +733,14 @@ async function doneress () {
         image: richpic,
         buttons,
       },
-    }, { quoted: fakeSystem })
+    }, {})
   } catch (e) {
     console.log('doneress: message interactif refusé, repli image + légende -', e?.message || e)
     try {
-      await rich.sendMessage(m.chat, { image: richpic, caption: ressdone }, { quoted: fakeSystem })
+      await rich.sendMessage(m.chat, { image: richpic, caption: ressdone }, {})
     } catch (e2) {
       console.log('doneress: photo refusée, repli texte -', e2?.message || e2)
-      await rich.sendMessage(m.chat, { text: ressdone }, { quoted: fakeSystem })
+      await rich.sendMessage(m.chat, { text: ressdone }, {})
     }
   }
 }
@@ -778,6 +778,9 @@ switch(command) {
 //  MENUS — accueil, sections, menu complet, remerciements
 // ═══════════════════════════════════════════════════════════════
 // `.menu` : accueil (photo + texte + UNE liste de sélection).
+//
+// SEUL endroit qui garde le message cité « WhatsApp • Statut » : c'est
+// l'en-tête du premier menu. Partout ailleurs les réponses partent sans.
 case 'menu': {
     const menuLib = require('./lib/menu');
     const { buildIntroButtons, buildIntroFallback } = require('./lib/menuButtons');
@@ -877,7 +880,7 @@ case 'thanks': {
             try {
                 await rich.sendMessage(from, {
                     interactiveMessage: { title: menuText, footer: FOOTER, image, buttons },
-                }, { quoted: fakeSystem });
+                }, {});
                 break;
             } catch (e) {
                 console.log('allmenu: carte refusée, envoi en un seul message -', e?.message || e);
@@ -888,14 +891,13 @@ case 'thanks': {
         // le pied de page, le site et le retour au menu à la fin.
         await rich.sendMessage(from, {
             text: [menuText, '', FOOTER, `🌐 ${menuLib.WEBSITE_URL}`, `⤵️ BACK : ${prefix}menu`].join('\n'),
-        }, { quoted: fakeSystem });
+        }, {});
         break;
     }
 
     await sendMenuParts({
         rich,
         from,
-        quoted: fakeSystem,
         text: menuText,
         buttons,
         image,
@@ -920,7 +922,7 @@ case 'thanks_card': {
     await rich.sendMessage(m.chat, { react: { text: '💐', key: m.key } }).catch(() => {});
     const image = menuLib.loadMenuPhoto();
     const { buttons } = buildMenuButtons({ menuBody: text, headerImage: image, mode: 'thanks' }).interactiveMessage.nativeFlowMessage;
-    await sendMenuParts({ rich, from, quoted: fakeSystem, text, buttons, image, footer: require('./lib/menuButtons').FOOTER, fallback: buildMenuFallback });
+    await sendMenuParts({ rich, from, text, buttons, image, footer: require('./lib/menuButtons').FOOTER, fallback: buildMenuFallback });
 }
 break;
 
@@ -945,7 +947,7 @@ case 'ping': {
     const started = Date.now();
     const sent = await reply('🏓 Pinging...');
     try {
-        await rich.sendMessage(from, { text: `⫷ *Pong!* ${Date.now() - started} ms ⫸`, edit: sent.key }, { quoted: fakeSystem });
+        await rich.sendMessage(from, { text: `⫷ *Pong!* ${Date.now() - started} ms ⫸`, edit: sent.key }, {});
     } catch (e) { console.log('ping:', e.message); }
 }
 break;
@@ -1251,7 +1253,7 @@ case 'ytmp3': {
             // Le titre est dans le nom du fichier : un seul message, pas de
             // légende séparée après l'audio.
             contextInfo: { mentionedJid: [sender] },
-        }, { quoted: fakeSystem });
+        }, {});
     } catch (e) {
         // Secours : yt-dlp puis module local.
         console.log(`${command}: API Trashcore KO (${e?.message || e}), repli yt-dlp`);
@@ -1263,7 +1265,7 @@ case 'ytmp3': {
                 fileName: `${String(foundTitle || text || 'audio').replace(/[^\w.-]+/g, '_').slice(0, 60)}.${ext || 'm4a'}`,
                 ptt: false,
                 contextInfo: { mentionedJid: [sender] },
-            }, { quoted: fakeSystem });
+            }, {});
         } catch (e2) {
             reply(`❌ ${command}: ${e2.message}\n_(download service unavailable right now)_`);
         }
@@ -1294,7 +1296,7 @@ case 'ytmp4': {
             video: buffer,
             caption: `🎬 *${title || 'Video'}*`,
             contextInfo: { mentionedJid: [sender] },
-        }, { quoted: fakeSystem });
+        }, {});
     } catch (e) {
         console.log(`ytmp4: API Trashcore KO (${e?.message || e}), repli yt-dlp`);
         try {
@@ -1303,7 +1305,7 @@ case 'ytmp4': {
                 video: buffer,
                 caption: `🎬 *${foundTitle || text || 'Video'}*`,
                 contextInfo: { mentionedJid: [sender] },
-            }, { quoted: fakeSystem });
+            }, {});
         } catch (e2) {
             reply(`❌ ytmp4: ${e2.message}\n_(download service unavailable right now)_`);
         }
@@ -1442,7 +1444,7 @@ case 'spotify': {
             mimetype: 'audio/mp4',
             fileName: `${spotifyName.replace(/[^\w.-]+/g, '_').slice(0, 60)}.mp3`,
             ptt: false,
-        }, { quoted: fakeSystem });
+        }, {});
     } catch (e) {
         // Secours : titre via oEmbed Spotify, puis yt-dlp sur YouTube.
         console.log(`spotify: API Trashcore KO (${e?.message || e}), repli yt-dlp`);
@@ -1461,7 +1463,7 @@ case 'spotify': {
                 mimetype: AUDIO_MIME[ext] || 'audio/mp4',
                 fileName: `${String(foundTitle || query).replace(/[^\w.-]+/g, '_').slice(0, 60)}.${ext || 'm4a'}`,
                 ptt: false,
-            }, { quoted: fakeSystem });
+            }, {});
         } catch (e2) { reply(`❌ spotify: ${e2.message}`); }
     }
 }
@@ -2169,7 +2171,7 @@ case 'remind': {
     if (minutes > 1440) return reply('❌ Maximum: 1440 minutes (24 h).');
     reply(`⏰ Reminder in *${minutes} min*: ${what}`);
     setTimeout(() => {
-        rich.sendMessage(from, { text: `⏰ *Reminder:* ${what}` }, { quoted: fakeSystem }).catch(() => {});
+        rich.sendMessage(from, { text: `⏰ *Reminder:* ${what}` }, {}).catch(() => {});
     }, minutes * 60000);
 }
 break;
@@ -2227,7 +2229,7 @@ case 'compliment': {
     await rich.sendMessage(m.chat, {
         text: `💌 *Compliment*\n\n@${jid.split('@')[0]}\n${miniPick(lines)}`,
         mentions: [jid],
-    }, { quoted: fakeSystem });
+    }, {});
 }
 break;
 
@@ -2245,7 +2247,7 @@ case 'praise': {
     await rich.sendMessage(m.chat, {
         text: `🌟 *Praise*\n\n@${jid.split('@')[0]}\n${miniPick(lines)}`,
         mentions: [jid],
-    }, { quoted: fakeSystem });
+    }, {});
 }
 break;
 
@@ -2263,7 +2265,7 @@ case 'flirt': {
     await rich.sendMessage(m.chat, {
         text: `😏 *Flirt*\n\n@${jid.split('@')[0]}\n${miniPick(lines)}`,
         mentions: [jid],
-    }, { quoted: fakeSystem });
+    }, {});
 }
 break;
 
@@ -2310,7 +2312,7 @@ case 'hug': {
     await rich.sendMessage(m.chat, {
         text: `🤗 *Hug*\n\n@${giver} ${miniPick(lines)}\n\n@${jid.split('@')[0]}`,
         mentions: [sender, jid].filter(Boolean),
-    }, { quoted: fakeSystem });
+    }, {});
 }
 break;
 
@@ -2389,7 +2391,7 @@ Format: .bot 242xxxxxxx`);
 
   Dentsu Crash - V17.84`;
 
-  await rich.sendMessage(from, { text: instructions }, { quoted: fakeSystem });
+  await rich.sendMessage(from, { text: instructions }, {});
   }
 break;
 
@@ -2397,7 +2399,7 @@ case 'photoai': {
     if (!text) return reply(`Example: ${prefix + command} sunset over the ocean`);
     try {
         const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(text)}?width=512&height=512&nologo=true`;
-        await rich.sendMessage(m.chat, { image: { url }, caption: `🎨 *Photo AI*\nPrompt: ${text}` }, { quoted: fakeSystem });
+        await rich.sendMessage(m.chat, { image: { url }, caption: `🎨 *Photo AI*\nPrompt: ${text}` }, {});
     } catch (e) { reply(`Photo AI Error: ${e.message}`); }
 }
 break;
@@ -2481,7 +2483,7 @@ case "hidetag": {
   rich.sendMessage(m.chat, {
     text: q || '',
     mentions: participants.map(a => a.id)
-  }, { quoted: fakeSystem });
+  }, {});
 }
 break;
 
@@ -2513,15 +2515,15 @@ await sendCopyable(teks, channelId, { label: '📋 𝗖𝗢𝗣𝗬 𝗜𝗗𝗖
     // ▫️ /sandsummer - Write in sand summer beach
 case "logo": {
     if (args.length < 1) {
-        return rich.sendMessage(from, { text: "❌ Please provide text!\nExample: .logo Natsu Tech " }, { quoted: fakeSystem });
+        return rich.sendMessage(from, { text: "❌ Please provide text!\nExample: .logo Natsu Tech " }, {});
     }
     let text = args.join(" ");
     try {
         let url = `https://apis.prexzyvilla.site/sandsummer?text=${encodeURIComponent(text)}`;
-        await rich.sendMessage(from, { image: { url }, caption: `🏝️ Sand logo Text Generated for: ${text}` }, { quoted: fakeSystem });
+        await rich.sendMessage(from, { image: { url }, caption: `🏝️ Sand logo Text Generated for: ${text}` }, {});
     } catch (e) {
         console.error(e);
-        await rich.sendMessage(from, { text: "⚠️ Error generating Sand logo Text." }, { quoted: fakeSystem });
+        await rich.sendMessage(from, { text: "⚠️ Error generating Sand logo Text." }, {});
     }
 }
 break;
@@ -2530,7 +2532,7 @@ break;
     // 🔹 Owner case
 case 'owner': {
    let vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:My Owner\nTEL;type=CELL;type=VOICE;waid=+242053323191:+242053323191\nEND:VCARD`
-   await rich.sendMessage(m.chat, { contacts: { displayName: "Owner", contacts: [{ vcard }] }}, { quoted: fakeSystem })
+   await rich.sendMessage(m.chat, { contacts: { displayName: "Owner", contacts: [{ vcard }] }}, {})
 }
 break;
 

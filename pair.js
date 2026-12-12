@@ -398,6 +398,9 @@ async function startpairing(nexusDevNumber) {
     // Persisté sur le volume : sans ça, un redémarrage oubliait tous les numéros.
     botsStore.add(nexusDevNumber);
     const tracker = rentbotTracker.get(nexusDevNumber);
+    // Heure de création de CETTE socket : sert à détecter une connexion qui
+    // reste bloquée en « connecting » (le bot paraît actif, mais rien ne passe).
+    tracker.createdAt = Date.now();
     tracker.retryCount++;
     tracker.disconnected = false;
     tracker.lastActivity = Date.now();
@@ -1047,7 +1050,16 @@ async function startpairing(nexusDevNumber) {
                 nexus.sendPresenceUpdate('available').catch(() => {});
                 return;
             }
-            if (state !== 2 && state !== 3) return; // socket pas encore prête
+            // Connexion bloquée en « connecting » : WhatsApp n'a jamais ouvert
+            // la session. Sans cette détection, le bot restait « actif » pour
+            // toujours, sans recevoir ni envoyer un seul message.
+            const stuckConnecting = state === 0 && !tracker.socketOpen &&
+                tracker.createdAt && Date.now() - tracker.createdAt > 90 * 1000;
+            if (state !== 2 && state !== 3 && !stuckConnecting) return;
+            if (stuckConnecting) {
+                console.log(chalk.yellow(`⏳ ${nexusDevNumber}: connexion bloquée en « connecting » depuis 90 s, relance`));
+                logBotError(nexusDevNumber, 'socket stuck in connecting for 90s');
+            }
 
             if (revives >= 5) {
                 console.log(chalk.red(`❌ WS ${nexusDevNumber} morte après 5 relances, on attend le redémarrage`));

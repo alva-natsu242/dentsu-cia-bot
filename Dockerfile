@@ -21,6 +21,10 @@ WORKDIR /app
 # .npmrc MUST be copied before installing: it carries legacy-peer-deps=true,
 # otherwise @mdsockets/baileys (jimp ^0.16) and the bot's jimp ^1.x fail with
 # ERESOLVE and the build stops.
+# Toutes les dépendances s'installent en HTTPS (aucune n'utilise git), donc
+# `node:20-slim` suffit : inutile d'ajouter git à l'image. `baileys-2026` est
+# épinglé sur une archive tar.gz du dépôt GitHub — un build sans git échouait
+# avec « spawn git ENOENT » quand il était déclaré en `github:...`.
 COPY package.json package-lock.json* .npmrc* ./
 RUN npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund
 
